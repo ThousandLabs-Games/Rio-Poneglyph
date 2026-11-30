@@ -78,7 +78,8 @@ private val GUIDE = listOf(
             "Téléchargez vos vidéos et chapitres dans Will of D, le navigateur sécurisé de Thousand Labs Games.",
             "Dans Rio Poneglyph, appuyez sur Importer puis « Depuis Will of D ». La liste des éléments terminés s'affiche.",
             "Cochez ce que vous voulez récupérer, puis appuyez sur Récupérer. Chaque élément est chiffré et vérifié dans le coffre.",
-            "Les vidéos vont dans Videos et les chapitres dans Pages, rangés dans un dossier par série. Ce dossier est retrouvé même si vous l'avez renommé ou déplacé.",
+            "Avant de récupérer, choisissez le dossier de destination avec « Changer » : un dossier pour les vidéos, un autre pour les chapitres, sous-dossiers compris (par exemple Videos › Animes › Saison 1).",
+            "Les vidéos arrivent directement dans ce dossier, comme des vidéos. Les chapitres d'une même série y sont regroupés dans un dossier de série, retrouvé même si vous l'avez renommé ou déplacé.",
             "Une suite d'un chapitre déjà présent (page 2, partie suivante) est ajoutée au même chapitre, sans doublon.",
             "Avant chaque récupération, Rio Poneglyph vérifie que Will of D porte la signature officielle de Thousand Labs Games.",
             "Une fois récupéré, l'élément disparaît de Will of D. L'échange se fait uniquement sur le téléphone, jamais par Internet, et Rio Poneglyph n'envoie rien vers Will of D."
@@ -198,6 +199,14 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.6.0",
+        listOf(
+            "Récupération depuis Will of D : choix du dossier de destination avant de récupérer, sous-dossiers compris (par exemple Videos › Animes › Saison 1), séparément pour les vidéos et pour les chapitres.",
+            "Les vidéos récupérées s'affichent directement comme des vidéos dans le dossier choisi, et non plus chacune dans son propre dossier.",
+            "Anciennes récupérations : une vidéo seule dans un dossier de série créé automatiquement remonte d'un niveau, et le dossier vide disparaît."
+        )
+    ),
     Version(
         "1.5.0",
         listOf(

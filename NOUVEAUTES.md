@@ -1,3 +1,9 @@
+## Rio Poneglyph 1.6.0
+
+- Récupération depuis Will of D : choix du dossier de destination avant de récupérer, sous-dossiers compris (par exemple Videos › Animes › Saison 1), séparément pour les vidéos et pour les chapitres.
+- Les vidéos récupérées s'affichent directement comme des vidéos dans le dossier choisi, et non plus chacune dans son propre dossier.
+- Anciennes récupérations : une vidéo seule dans un dossier de série créé automatiquement remonte d'un niveau, et le dossier vide disparaît.
+
 ## Rio Poneglyph 1.5.0
 
 - Amélioration de l'image des vidéos : contours affinés et léger contraste calculés pendant la lecture, plus marqués pour les vidéos en basse définition. Le fichier n'est jamais modifié.

@@ -108,8 +108,18 @@ object ReceptionWillOfD {
     }
 
     /** Récupère les éléments choisis, dans l'ordre de lecture (numéro, puis partie). */
-    fun recuperer(context: Context, depots: List<Depot>): Boolean =
+    fun recuperer(
+        context: Context,
+        depots: List<Depot>,
+        destinationVideos: String = Coffre.ID_VIDEOS,
+        destinationPages: String = Coffre.ID_PAGES
+    ): Boolean =
         Operations.lancer("Récupération depuis Will of D") { suivi ->
+            // Dossier choisi introuvable (supprimé entre-temps) : dossier par défaut.
+            val versVideos = destinationVideos.takeIf { Coffre.noeud(it)?.estDossier == true } ?: Coffre.ID_VIDEOS
+            val versPages = destinationPages.takeIf { Coffre.noeud(it)?.estDossier == true } ?: Coffre.ID_PAGES
+            // Anciennes récupérations : une vidéo seule dans son dossier de série redevient une vidéo affichée directement.
+            runCatching { Coffre.aplatirSeriesVideoUniques() }
             if (!authentique(context)) {
                 return@lancer EtatOperation(
                     "Récupération depuis Will of D",
@@ -128,8 +138,8 @@ object ReceptionWillOfD {
                 try {
                     Importation.verifierEspace(context, d.taille)
                     when (d.genre) {
-                        Genre.VIDEO -> recevoirVideo(context, d) { f -> suivi.maj(prefixe, (i + f) / ordonnes.size) }
-                        Genre.PAGES -> recevoirPages(context, d) { f, page ->
+                        Genre.VIDEO -> recevoirVideo(context, d, versVideos) { f -> suivi.maj(prefixe, (i + f) / ordonnes.size) }
+                        Genre.PAGES -> recevoirPages(context, d, versPages) { f, page ->
                             suivi.maj("$prefixe\n$page", (i + f) / ordonnes.size)
                         }
                     }
@@ -156,14 +166,13 @@ object ReceptionWillOfD {
 
     // ------------------------------------------------------------------ Vidéos
 
-    private fun recevoirVideo(context: Context, d: Depot, avancement: (Float) -> Unit) {
+    private fun recevoirVideo(context: Context, d: Depot, destination: String, avancement: (Float) -> Unit) {
         val fichier = listerFichiers(context, d.id).firstOrNull() ?: throw IOException("aucun fichier vidéo")
         val uri = uriFichier(d.id, fichier.nom)
         val crees = ArrayList<File>()
         try {
-            val parent = if (d.serie.isNotBlank()) {
-                Coffre.dossierSerie(Coffre.ID_VIDEOS, d.cleSerie.ifBlank { "serie:" + d.serie.lowercase() }, d.serie).id
-            } else Coffre.ID_VIDEOS
+            // La vidéo va directement dans le dossier choisi : elle s'affiche comme une vidéo, pas dans un dossier à part.
+            val parent = destination
             val (_, ext) = Importation.separer(fichier.nom)
             val total = fichier.taille.coerceAtLeast(1L).toFloat()
             val objet = Importation.chiffrerSource(
@@ -202,7 +211,7 @@ object ReceptionWillOfD {
 
     // ------------------------------------------------------------------ Pages
 
-    private fun recevoirPages(context: Context, d: Depot, avancement: (Float, String) -> Unit) {
+    private fun recevoirPages(context: Context, d: Depot, destination: String, avancement: (Float, String) -> Unit) {
         val images = listerFichiers(context, d.id).filter { f ->
             f.mime.startsWith("image/") || Importation.typeDe(f.mime, Importation.separer(f.nom).second) == TypeNoeud.IMAGE
         }
@@ -226,8 +235,9 @@ object ReceptionWillOfD {
             }
 
             val parent = if (d.serie.isNotBlank()) {
-                Coffre.dossierSerie(Coffre.ID_PAGES, d.cleSerie.ifBlank { "serie:" + d.serie.lowercase() }, d.serie).id
-            } else Coffre.ID_PAGES
+                // Les chapitres d'une même série restent regroupés, dans le dossier choisi.
+                Coffre.dossierSerie(destination, d.cleSerie.ifBlank { "serie:" + d.serie.lowercase() }, d.serie).id
+            } else destination
             val miniature = runCatching {
                 Importation.decoderReduit(context.contentResolver, uriFichier(d.id, images.first().nom), 320)
             }.getOrNull()?.let { Importation.enregistrerMiniature(it, crees) }

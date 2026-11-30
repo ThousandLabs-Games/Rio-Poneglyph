@@ -1,5 +1,9 @@
 package com.thousandlabs.rioponeglyph.ui.ecrans
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Folder
+import com.thousandlabs.rioponeglyph.ui.composants.DialogueDestination
+import com.thousandlabs.rioponeglyph.coffre.Coffre
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +68,10 @@ fun EcranWillOfD(onRetour: () -> Unit) {
     var actualisation by remember { mutableIntStateOf(0) }
     var etat by remember { mutableStateOf<Etat?>(null) }
     var choisis by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Dossiers de destination (sous-dossiers compris), choisis avant la récupération.
+    var versVideos by remember { mutableStateOf(Coffre.ID_VIDEOS) }
+    var versPages by remember { mutableStateOf(Coffre.ID_PAGES) }
+    var choixPour by remember { mutableStateOf<ReceptionWillOfD.Genre?>(null) }
 
     // Nouvelle lecture du dépôt à l'ouverture, sur demande, et à la fin d'une récupération.
     val finOperation = operation?.termine == true || operation == null
@@ -178,10 +186,16 @@ fun EcranWillOfD(onRetour: () -> Unit) {
                                 }
                             }
                         }
+                        val selection = e.depots.filter { it.id in choisis }
+                        val avecVideos = selection.any { it.genre == ReceptionWillOfD.Genre.VIDEO }
+                        val avecPages = selection.any { it.genre == ReceptionWillOfD.Genre.PAGES }
+                        if (avecVideos || avecPages) HorizontalDivider()
+                        if (avecVideos) LigneDestination("Vidéos vers", versVideos) { choixPour = ReceptionWillOfD.Genre.VIDEO }
+                        if (avecPages) LigneDestination("Chapitres vers", versPages) { choixPour = ReceptionWillOfD.Genre.PAGES }
                         Button(
                             enabled = choisis.isNotEmpty() && !Operations.enCours,
                             onClick = {
-                                ReceptionWillOfD.recuperer(contexte.applicationContext, e.depots.filter { it.id in choisis })
+                                ReceptionWillOfD.recuperer(contexte.applicationContext, selection, versVideos, versPages)
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -191,6 +205,42 @@ fun EcranWillOfD(onRetour: () -> Unit) {
                 }
             }
         }
+    }
+
+    choixPour?.let { genre ->
+        DialogueDestination(
+            titre = if (genre == ReceptionWillOfD.Genre.VIDEO) "Dossier des vidéos" else "Dossier des chapitres",
+            exclus = setOf(Coffre.ID_CORBEILLE),
+            onChoisir = { id ->
+                if (genre == ReceptionWillOfD.Genre.VIDEO) versVideos = id else versPages = id
+                choixPour = null
+            },
+            onAnnuler = { choixPour = null }
+        )
+    }
+}
+
+/** Dossier de destination affiché avec son chemin complet (Videos › Animes › Saison 1) et un bouton pour le changer. */
+@Composable
+private fun LigneDestination(libelle: String, dossier: String, onChanger: () -> Unit) {
+    val version by Coffre.version.collectAsState()
+    val chemin = remember(dossier, version) {
+        Coffre.chemin(dossier).joinToString(" › ") { it.nom }.ifBlank { Coffre.noeud(dossier)?.nom ?: "?" }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onChanger)
+            .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(libelle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(chemin, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        TextButton(onClick = onChanger) { Text("Changer") }
     }
 }
 

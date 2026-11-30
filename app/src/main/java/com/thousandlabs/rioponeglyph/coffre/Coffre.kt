@@ -249,6 +249,35 @@ object Coffre {
     }
 
     /**
+     * Dossiers de série créés automatiquement par une ancienne récupération depuis Will of D (clé « serie: »)
+     * qui ne contiennent qu'une seule vidéo : la vidéo remonte dans le dossier parent et le dossier vide disparaît.
+     * Renvoie le nombre de vidéos remontées.
+     */
+    fun aplatirSeriesVideoUniques(): Int = modifier { map ->
+        fun dansCorbeille(id: String?): Boolean {
+            var p = id
+            var garde = 0
+            while (p != null && garde++ < 64) {
+                if (p == ID_CORBEILLE) return true
+                p = map[p]?.parent
+            }
+            return false
+        }
+        var remontees = 0
+        val dossiers = map.values.filter { it.type == TypeNoeud.DOSSIER && !it.systeme && it.cle.startsWith("serie:") && it.parent != null }
+        for (d in dossiers) {
+            if (dansCorbeille(d.id)) continue
+            val enfants = map.values.filter { it.parent == d.id }
+            if (enfants.size != 1 || enfants[0].type != TypeNoeud.VIDEO) continue
+            val v = enfants[0]
+            map[v.id] = v.copy(parent = d.parent, nom = nomUnique(map, d.parent, v.nom, v.extension, v.id))
+            map.remove(d.id)
+            remontees++
+        }
+        remontees
+    }
+
+    /**
      * Ajoute à un chapitre existant les pages d'une suite téléchargée plus tard.
      * Les pages déjà présentes (même empreinte) sont ignorées ; renvoie les objets non retenus.
      */
