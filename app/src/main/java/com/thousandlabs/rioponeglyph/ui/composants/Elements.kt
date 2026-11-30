@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,11 +22,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thousandlabs.rioponeglyph.coffre.Coffre
 import com.thousandlabs.rioponeglyph.coffre.FormatChiffre
+import com.thousandlabs.rioponeglyph.Session
 import com.thousandlabs.rioponeglyph.coffre.Noeud
 import com.thousandlabs.rioponeglyph.coffre.TypeNoeud
 import com.thousandlabs.rioponeglyph.util.Formats
@@ -51,6 +56,11 @@ import kotlinx.coroutines.withContext
 /** Miniatures déchiffrées, gardées uniquement en mémoire. */
 object CacheMiniatures {
     private val cache = LruCache<String, ImageBitmap>(250)
+
+    init {
+        // Aucune miniature déchiffrée ne reste en mémoire une fois le coffre verrouillé.
+        Session.surVerrouillage { vider() }
+    }
 
     fun lire(id: String?): ImageBitmap? = id?.let { cache.get(it) }
 
@@ -123,7 +133,9 @@ fun LigneNoeud(
     modeSelection: Boolean,
     selectionne: Boolean,
     onClic: () -> Unit,
-    onClicLong: () -> Unit
+    onClicLong: () -> Unit,
+    avancement: Float? = null,
+    termine: Boolean = false
 ) {
     val couleurs = MaterialTheme.colorScheme
     Row(
@@ -145,6 +157,7 @@ fun LigneNoeud(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            IndicateurAvancement(avancement, termine, Modifier.padding(top = 4.dp))
         }
         if (modeSelection) {
             Spacer(Modifier.width(10.dp))
@@ -153,6 +166,96 @@ fun LigneNoeud(
                 contentDescription = null,
                 tint = if (selectionne) couleurs.primary else couleurs.outline
             )
+        }
+    }
+}
+
+/** « Terminé » ou barre d'avancement (vidéo commencée, chapitre en cours). */
+@Composable
+fun IndicateurAvancement(avancement: Float?, termine: Boolean, modifier: Modifier = Modifier) {
+    when {
+        termine -> Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+            Icon(Icons.Outlined.DoneAll, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Terminé", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+        avancement != null && avancement > 0f -> LinearProgressIndicator(
+            progress = { avancement },
+            modifier = modifier
+                .fillMaxWidth(0.6f)
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+        )
+        else -> Unit
+    }
+}
+
+/** Case de la vue en grille : grande miniature, nom et avancement. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CaseNoeud(
+    noeud: Noeud,
+    modeSelection: Boolean,
+    selectionne: Boolean,
+    onClic: () -> Unit,
+    onClicLong: () -> Unit,
+    avancement: Float? = null,
+    termine: Boolean = false
+) {
+    val couleurs = MaterialTheme.colorScheme
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selectionne) couleurs.primaryContainer.copy(alpha = 0.35f) else couleurs.background)
+            .combinedClickable(onClick = onClic, onLongClick = onClicLong)
+            .padding(6.dp)
+    ) {
+        Box {
+            Box(Modifier.fillMaxWidth().aspectRatio(if (noeud.type == TypeNoeud.VIDEO) 16f / 10f else 0.75f)) {
+                MiniatureRemplie(noeud)
+            }
+            if (modeSelection) {
+                Icon(
+                    if (selectionne) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                    contentDescription = null,
+                    tint = if (selectionne) couleurs.primary else couleurs.onSurface,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(couleurs.background.copy(alpha = 0.7f))
+                )
+            }
+        }
+        Text(
+            noeud.nom,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        IndicateurAvancement(avancement, termine, Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
+fun MiniatureRemplie(noeud: Noeud) {
+    val image by produceState(CacheMiniatures.lire(noeud.miniature), noeud.miniature) {
+        val id = noeud.miniature
+        if (id != null && value == null) value = withContext(Dispatchers.IO) { CacheMiniatures.charger(id) }
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+    ) {
+        val bitmap = image
+        if (bitmap != null) {
+            Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Icon(iconeType(noeud.type), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
         }
     }
 }

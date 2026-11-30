@@ -23,6 +23,9 @@ object Importation {
     private val EXT_VIDEO = setOf("mp4", "mkv", "webm", "avi", "mov", "m4v", "ts", "3gp", "flv", "wmv", "mpg", "mpeg")
     private val EXT_IMAGE = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif")
     private const val MARGE_ESPACE = 150L * 1024 * 1024
+    private const val PAS_CONTROLE_ESPACE = 64L * 1024 * 1024
+    /** Nombre maximal de pixels décodés pour une miniature (protection contre les images piégées). */
+    private const val PIXELS_MAX = 4_000_000L
     const val NOM_MANIFESTE = "poneglyph.json"
 
     internal class Source(val uri: Uri, val nom: String, val taille: Long, val mime: String)
@@ -202,8 +205,18 @@ object Importation {
         val temporaire = File(final.path + ".part")
         crees.add(temporaire)
         val cle = Coffre.cle()
+        var prochainControle = 0L
+        val garde: (Long) -> Unit = { n ->
+            // Une source qui envoie plus que sa taille annoncée (ou une taille inconnue sans fin) est arrêtée
+            // avant de remplir le téléphone.
+            if (s.taille >= 0 && n > s.taille) throw IOException("le fichier dépasse la taille annoncée")
+            if (n >= prochainControle) {
+                prochainControle = n + PAS_CONTROLE_ESPACE
+                if (temporaire.usableSpace < MARGE_ESPACE) throw IOException("espace insuffisant sur le téléphone")
+            }
+        }
         val resultat = context.contentResolver.openInputStream(s.uri)?.use { entree ->
-            FormatChiffre.chiffrerVersFichier(cle, entree, temporaire) { n -> avancement(n / 2, "Chiffrement…") }
+            FormatChiffre.chiffrerVersFichier(cle, entree, temporaire, garde) { n -> avancement(n / 2, "Chiffrement…") }
         } ?: throw IOException("fichier source inaccessible")
         if (s.taille >= 0 && resultat.taille != s.taille) throw IOException("copie incomplète")
         val controle = FormatChiffre.empreinteDechiffree(cle, temporaire) { n ->
@@ -234,7 +247,10 @@ object Importation {
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, limites) }
         if (limites.outWidth <= 0 || limites.outHeight <= 0) return null
         var echantillon = 1
-        while (minOf(limites.outWidth, limites.outHeight) / (echantillon * 2) >= cote) echantillon *= 2
+        // Le nombre de pixels est aussi plafonné : une image très allongée ne peut plus saturer la mémoire.
+        while (minOf(limites.outWidth, limites.outHeight) / (echantillon * 2) >= cote ||
+            (limites.outWidth.toLong() / echantillon) * (limites.outHeight.toLong() / echantillon) > PIXELS_MAX
+        ) echantillon *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = echantillon }
         return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
     }

@@ -86,6 +86,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.thousandlabs.rioponeglyph.Reglages
+import com.thousandlabs.rioponeglyph.Session
+import com.thousandlabs.rioponeglyph.coffre.Historique
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import com.thousandlabs.rioponeglyph.coffre.Coffre
 import com.thousandlabs.rioponeglyph.coffre.FormatChiffre
 import com.thousandlabs.rioponeglyph.coffre.Page
@@ -104,6 +108,11 @@ enum class ModeLecture(val libelle: String) {
 private object CachePages {
     private val cache = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 1024 / 5).toInt()) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4 / 1024).coerceAtLeast(1)
+    }
+
+    init {
+        // Les pages déchiffrées sont oubliées dès le verrouillage.
+        Session.surVerrouillage { cache.evictAll() }
     }
 
     fun lire(cle: String): ImageBitmap? = cache.get(cle)
@@ -196,7 +205,7 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
         when (mode) {
             ModeLecture.DEFILEMENT -> {
                 etatListe.scrollToItem(pageCourante)
-                snapshotFlow { etatListe.firstVisibleItemIndex }.collect { pageCourante = it }
+                snapshotFlow { etatListe.firstVisibleItemIndex }.collect { pageCourante = it.coerceAtMost(pages.lastIndex) }
             }
             ModeLecture.PLANCHES -> {
                 etatPager.scrollToPage(pageCourante)
@@ -205,7 +214,28 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
             ModeLecture.FICHE -> Unit
         }
     }
-    LaunchedEffect(pageCourante) { Positions.enregistrer(contexte, clePosition, pageCourante.toLong()) }
+    LaunchedEffect(pageCourante) {
+        Positions.enregistrer(contexte, clePosition, pageCourante.toLong())
+        if (pageCourante == pages.lastIndex) Historique.marquerVu(contexte, id, true)
+    }
+    LaunchedEffect(id) { Historique.marquerOuvert(contexte, id) }
+
+    // Lecture continue (défilement vertical) : une fois la fin du chapitre affichée et maintenue,
+    // le chapitre suivant s'ouvre sans bouton.
+    val enchainement = Reglages.webtoonContinu && suivant != null && mode == ModeLecture.DEFILEMENT
+    LaunchedEffect(enchainement) {
+        if (!enchainement || suivant == null) return@LaunchedEffect
+        snapshotFlow {
+            val info = etatListe.layoutInfo
+            val dernier = info.visibleItemsInfo.lastOrNull()
+            dernier != null && dernier.index == pages.size && dernier.offset + dernier.size <= info.viewportEndOffset + 4
+        }.collectLatest { finAffichee ->
+            if (finAffichee) {
+                delay(1200)
+                onSuivant(suivant)
+            }
+        }
+    }
 
     fun allerA(index: Int) {
         val cible = index.coerceIn(0, pages.lastIndex)
@@ -232,6 +262,28 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                     .pointerInput(Unit) { detectTapGestures(onTap = { controles = !controles }) }
             ) {
                 itemsIndexed(pages, key = { _, p -> p.objet }) { _, p -> PageVerticale(p, largeurPage) }
+                if (Reglages.webtoonContinu && suivant != null) {
+                    item(key = "fin-chapitre") {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text("Fin du chapitre", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                "Chapitre suivant : ${suivant.nom}",
+                                color = Color.White,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                            CircularProgressIndicator(color = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(24.dp))
+                        }
+                    }
+                }
             }
 
             ModeLecture.PLANCHES -> HorizontalPager(
@@ -307,7 +359,7 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
         }
 
         // Continuité : à la dernière page, accès direct au chapitre suivant du même dossier.
-        if (Reglages.chapitreSuivant && mode != ModeLecture.FICHE && suivant != null && pageCourante == pages.lastIndex) {
+        if (Reglages.chapitreSuivant && mode != ModeLecture.FICHE && !enchainement && suivant != null && pageCourante == pages.lastIndex) {
             Button(
                 onClick = { onSuivant(suivant) },
                 modifier = Modifier

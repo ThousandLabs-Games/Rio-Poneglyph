@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Movie
@@ -58,7 +59,7 @@ private val GUIDE = listOf(
             "Choisissez « Fichiers », puis sélectionnez un ou plusieurs fichiers téléchargés.",
             "Chaque fichier est chiffré, relu et vérifié. L'original n'est supprimé de la Galerie et de Google Files qu'après cette vérification.",
             "Si Android demande une confirmation, appuyez sur « Supprimer les originaux » dans le bilan, puis acceptez.",
-            "Gardez l'application ouverte pendant l'importation. En cas d'interruption, rien n'est perdu : l'original reste en place."
+            "Vous pouvez quitter l'application pendant l'importation : elle continue en arrière-plan, avec son avancement dans les notifications (jamais de nom de fichier). En cas d'interruption, rien n'est perdu : l'original reste en place."
         )
     ),
     Rubrique(
@@ -79,6 +80,7 @@ private val GUIDE = listOf(
             "Cochez ce que vous voulez récupérer, puis appuyez sur Récupérer. Chaque élément est chiffré et vérifié dans le coffre.",
             "Les vidéos vont dans Videos et les chapitres dans Pages, rangés dans un dossier par série. Ce dossier est retrouvé même si vous l'avez renommé ou déplacé.",
             "Une suite d'un chapitre déjà présent (page 2, partie suivante) est ajoutée au même chapitre, sans doublon.",
+            "Avant chaque récupération, Rio Poneglyph vérifie que Will of D porte la signature officielle de Thousand Labs Games.",
             "Une fois récupéré, l'élément disparaît de Will of D. L'échange se fait uniquement sur le téléphone, jamais par Internet, et Rio Poneglyph n'envoie rien vers Will of D."
         )
     ),
@@ -88,7 +90,9 @@ private val GUIDE = listOf(
             "Créez un dossier personnel depuis l'accueil, ou un sous-dossier avec l'icône de dossier en haut d'un dossier.",
             "Les sous-dossiers ne sont pas limités : par exemple Videos / Animés / One Piece / Arc Egghead.",
             "Triez par nom, date d'ajout, taille ou type, dans l'ordre croissant ou décroissant. Le tri est mémorisé.",
-            "Recherchez par nom dans un dossier (loupe en haut) ou dans tout le coffre (barre de l'accueil)."
+            "Recherchez par nom dans un dossier (loupe en haut) ou dans tout le coffre (barre de l'accueil).",
+            "Choisissez l'affichage en liste ou en grille avec l'icône en haut d'un dossier. Le choix est mémorisé.",
+            "Touchez l'épingle en haut d'un dossier pour l'afficher sur l'accueil, dans « Épinglés »."
         )
     ),
     Rubrique(
@@ -97,18 +101,22 @@ private val GUIDE = listOf(
             "Appuyez longuement sur un élément pour le sélectionner, puis touchez les autres pour les ajouter.",
             "Renommer change uniquement le nom affiché : le contenu chiffré et le format réel du fichier ne sont jamais modifiés.",
             "Déplacer est instantané, même pour de gros fichiers. Copier crée un double vérifié.",
-            "Supprimer efface définitivement du coffre. Pour garder un fichier, utilisez plutôt Exporter."
+            "Supprimer met à la corbeille (en bas de l'accueil) : l'élément y reste 30 jours, puis il est effacé définitivement.",
+            "Dans la corbeille, sélectionnez un élément puis « Restaurer » pour le remettre à sa place, ou videz la corbeille pour tout effacer tout de suite."
         )
     ),
     Rubrique(
         Icons.Outlined.Movie, "Regarder une vidéo",
         listOf(
             "Touchez une vidéo : elle se lit directement depuis le coffre, sans copie en clair sur le téléphone.",
-            "La lecture reprend automatiquement là où vous vous étiez arrêté.",
+            "La lecture reprend automatiquement là où vous vous étiez arrêté. Les vidéos en cours apparaissent dans « Reprendre » sur l'accueil.",
+            "L'écran se met en paysage ou en portrait selon la vidéo. Le bouton de rotation en haut force l'autre sens.",
+            "Le cadenas en haut verrouille l'écran tactile : les appuis sont ignorés. Touchez l'écran puis le cadenas ouvert pour déverrouiller.",
+            "Le bouton Audio et sous-titres (si la vidéo en contient) permet de choisir la langue ou d'afficher les sous-titres.",
             "Touchez l'écran pour afficher les commandes. Faites glisser la barre pour aller à un moment précis.",
             "Double appui à gauche ou à droite : recul ou avance de 10 secondes.",
             "Glissement vertical à gauche : luminosité. Glissement vertical à droite : volume.",
-            "Le bouton Vitesse permet de lire de 0,5x à 2x.",
+            "Le bouton Vitesse permet de lire de 0,5x à 2x. La vitesse choisie est gardée pour les vidéos suivantes.",
             "À la fin d'une vidéo, l'épisode suivant du même dossier se lance après 5 secondes. Touchez Annuler pour rester."
         )
     ),
@@ -120,7 +128,15 @@ private val GUIDE = listOf(
             "En mode planche par planche, choisissez le sens : de gauche à droite, ou de droite à gauche pour les mangas.",
             "Zoom à deux doigts ou par double appui sur une planche. Touchez l'écran pour afficher ou masquer les commandes.",
             "Dans l'aperçu, touchez une page pour y aller directement.",
-            "À la dernière page, le bouton « Chapitre suivant » ouvre le chapitre suivant du même dossier."
+            "À la dernière page, le bouton « Chapitre suivant » ouvre le chapitre suivant du même dossier.",
+            "En défilement vertical, continuez à faire défiler après la dernière page : le chapitre suivant s'ouvre tout seul (réglage « Lecture continue des chapitres »)."
+        )
+    ),
+    Rubrique(
+        Icons.Outlined.Image, "Regarder des images",
+        listOf(
+            "Touchez une image pour l'ouvrir. Glissez à gauche ou à droite pour passer à l'image voisine du dossier.",
+            "Zoom à deux doigts ou par double appui. Touchez l'image pour afficher ou masquer le nom et le compteur."
         )
     ),
     Rubrique(
@@ -154,8 +170,12 @@ private val GUIDE = listOf(
         Icons.Outlined.Lock, "Sécurité et verrouillage",
         listOf(
             "Par défaut, l'application se verrouille dès qu'elle passe en arrière-plan. L'icône de cadenas la verrouille immédiatement.",
-            "Après 5 tentatives échouées, l'accès est bloqué temporairement, de plus en plus longtemps.",
+            "Quand l'écran s'éteint, le coffre se verrouille immédiatement.",
+            "Pendant un choix de fichiers, le coffre reste ouvert 5 minutes au plus en arrière-plan ; au-delà, le code est redemandé.",
+            "Après 5 tentatives échouées, l'accès est bloqué temporairement, de plus en plus longtemps. Changer l'heure du téléphone ne raccourcit pas le blocage.",
             "Pour changer de code, de schéma ou de mot de passe : Réglages, puis Méthode de déverrouillage.",
+            "Désactiver le verrouillage, allonger son délai ou désactiver la confidentialité demande votre code.",
+            "L'empreinte n'est acceptée que si le capteur est de classe forte ; le déverrouillage par photo du visage est refusé.",
             "Les captures d'écran sont bloquées et l'aperçu est masqué dans les applications récentes."
         )
     ),
@@ -166,7 +186,7 @@ private val GUIDE = listOf(
             "Sécurité : activez ou désactivez le verrouillage en arrière-plan, choisissez son délai (immédiat, 30 secondes, 1 minute ou 5 minutes) et la confidentialité (captures d'écran).",
             "Ouverture : activez ou désactivez l'animation, choisissez son style (vague de lumière ou symboles un par un) et sa durée, puis touchez « Revoir l'animation » pour un aperçu.",
             "Pendant l'animation d'ouverture, un appui sur l'écran la passe.",
-            "Lecteurs : épisode suivant automatique, reprise des vidéos, gestes de luminosité et de volume, bouton « Chapitre suivant ».",
+            "Lecteurs : épisode suivant automatique, reprise des vidéos, gestes de luminosité et de volume, bouton « Chapitre suivant », lecture continue des chapitres.",
             "Importation : affichez ou masquez l'option « Depuis Will of D ».",
             "Le blocage temporaire après 5 échecs reste toujours actif pour protéger le coffre."
         )
@@ -176,6 +196,20 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.3.0",
+        listOf(
+            "Accueil : rubrique « Reprendre » avec les vidéos et chapitres en cours, et dossiers épinglés (icône d'épingle en haut d'un dossier).",
+            "Avancement visible : barre de progression sur les vidéos commencées et les chapitres en cours, mention « Terminé » une fois fini.",
+            "Corbeille : un élément supprimé y reste 30 jours, récupérable avec « Restaurer », puis est effacé définitivement. Corbeille accessible en bas de l'accueil.",
+            "Opérations en arrière-plan : importation, récupération, exportation et copie continuent quand vous quittez l'application, avec leur avancement dans les notifications (sans aucun nom de fichier).",
+            "Lecteur vidéo : orientation automatique selon la vidéo (les vidéos verticales s'affichent en portrait), bouton de rotation, verrouillage de l'écran tactile, choix de la piste audio et des sous-titres, vitesse mémorisée.",
+            "Visionneuse d'images : glissez à gauche ou à droite pour passer à l'image voisine du dossier.",
+            "Affichage en grille avec grandes miniatures, au choix avec la liste (icône en haut de chaque dossier).",
+            "Lecture continue des chapitres : en défilement vertical, le chapitre suivant s'ouvre tout seul à la fin du chapitre (désactivable dans les réglages).",
+            "Sécurité renforcée après un test d'intrusion complet : blocage après 5 échecs insensible aux changements d'heure, verrouillage immédiat à l'extinction de l'écran, code demandé pour réduire la protection, empreinte de classe forte uniquement, signature de Will of D vérifiée, importations protégées contre les fichiers piégés."
+        )
+    ),
     Version(
         "1.2.0",
         listOf(

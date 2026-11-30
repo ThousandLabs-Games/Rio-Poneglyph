@@ -1,3 +1,21 @@
+## Rio Poneglyph 1.3.0
+
+Confort d'utilisation et sécurité renforcée.
+
+- Accueil : rubrique « Reprendre » avec les vidéos et chapitres en cours, et dossiers épinglés (icône d'épingle en haut d'un dossier).
+- Avancement visible : barre de progression sur les vidéos commencées et les chapitres en cours, mention « Terminé » une fois fini.
+- Corbeille : un élément supprimé y reste 30 jours, récupérable avec « Restaurer », puis est effacé définitivement. Corbeille accessible en bas de l'accueil.
+- Opérations en arrière-plan : importation, récupération, exportation et copie continuent quand vous quittez l'application, avec leur avancement dans les notifications (sans aucun nom de fichier).
+- Lecteur vidéo : orientation automatique selon la vidéo (les vidéos verticales s'affichent en portrait), bouton de rotation, verrouillage de l'écran tactile, choix de la piste audio et des sous-titres, vitesse mémorisée.
+- Visionneuse d'images : glissez à gauche ou à droite pour passer à l'image voisine du dossier.
+- Affichage en grille avec grandes miniatures, au choix avec la liste (icône en haut de chaque dossier).
+- Lecture continue des chapitres : en défilement vertical, le chapitre suivant s'ouvre tout seul à la fin du chapitre (désactivable dans les réglages).
+- Sécurité renforcée après un test d'intrusion complet : blocage après 5 échecs insensible aux changements d'heure, verrouillage immédiat à l'extinction de l'écran, code demandé pour réduire la protection, empreinte de classe forte uniquement, signature de Will of D vérifiée, importations protégées contre les fichiers piégés.
+
+Dépôt officiel : https://github.com/ThousandLabs-Games/Rio-Poneglyph
+
+---
+
 ## Rio Poneglyph 1.2.0
 
 Tout se règle depuis Réglages et outils.

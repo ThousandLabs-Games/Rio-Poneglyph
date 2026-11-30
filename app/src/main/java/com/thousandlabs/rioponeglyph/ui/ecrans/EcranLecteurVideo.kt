@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -29,12 +30,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Forward10
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +73,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -78,10 +88,12 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.ui.PlayerView
 import com.thousandlabs.rioponeglyph.Reglages
 import com.thousandlabs.rioponeglyph.coffre.Coffre
+import com.thousandlabs.rioponeglyph.coffre.Historique
 import com.thousandlabs.rioponeglyph.coffre.Positions
 import com.thousandlabs.rioponeglyph.lecteur.SourceChiffree
 import com.thousandlabs.rioponeglyph.util.Formats
 import kotlinx.coroutines.delay
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val VITESSES = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
@@ -93,6 +105,14 @@ private fun Context.activite(): Activity? {
         c = c.baseContext
     }
     return null
+}
+
+/** Nom lisible d'une piste audio ou de sous-titres : titre, sinon langue, sinon numéro. */
+private fun libellePiste(groupe: Tracks.Group, i: Int, rang: Int): String {
+    val f = groupe.getTrackFormat(i)
+    val langue = f.language?.takeIf { it.isNotBlank() && it != "und" }
+        ?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.FRENCH).replaceFirstChar { c -> c.uppercase() } }
+    return listOfNotNull(f.label?.takeIf { it.isNotBlank() }, langue).distinct().joinToString(" · ").ifEmpty { "Piste $rang" }
 }
 
 private fun libelleVitesse(v: Float): String =
@@ -119,6 +139,7 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                 .createMediaSource(MediaItem.fromUri(Uri.fromFile(Coffre.fichierObjet(id))))
             val reprise = if (Reglages.repriseVideo) Positions.lire(contexte, id) else 0L
             setMediaSource(source, if (noeud.duree <= 0 || reprise < noeud.duree - 5_000) reprise else 0L)
+            setPlaybackSpeed(Reglages.vitesseVideo)
             prepare()
             playWhenReady = true
         }
@@ -136,11 +157,21 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
         }
     }
 
-    // Plein écran paysage pendant la lecture.
+    LaunchedEffect(id) { Historique.marquerOuvert(contexte, id) }
+
+    // Orientation : celle de la vidéo (paysage ou portrait), sauf si l'utilisateur la force avec le bouton de rotation.
+    var videoPortrait by remember(id) { mutableStateOf<Boolean?>(null) }
+    var portraitForce by remember(id) { mutableStateOf<Boolean?>(null) }
+    val portrait = portraitForce ?: videoPortrait ?: false
+    LaunchedEffect(portrait) {
+        activite?.requestedOrientation =
+            if (portrait) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+
+    // Plein écran pendant la lecture.
     DisposableEffect(Unit) {
         val fenetre = activite?.window
         val ancienneOrientation = activite?.requestedOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        activite?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val controleur = fenetre?.let { WindowCompat.getInsetsController(it, it.decorView) }
         controleur?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controleur?.hide(WindowInsetsCompat.Type.systemBars())
@@ -172,10 +203,22 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
     val suivant = remember(id) { Coffre.suivant(id) }
     var termine by remember { mutableStateOf(false) }
     var compteRebours by remember { mutableStateOf<Int?>(null) }
+    var pistes by remember(lecteur) { mutableStateOf(Tracks.EMPTY) }
     DisposableEffect(lecteur) {
         val ecouteur = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 termine = playbackState == Player.STATE_ENDED
+                if (termine) Historique.marquerVu(contexte, id, true)
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    videoPortrait = videoSize.height > videoSize.width * videoSize.pixelWidthHeightRatio
+                }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                pistes = tracks
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -232,8 +275,24 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
         }
     }
     var glissement by remember { mutableStateOf<Float?>(null) }
-    var vitesse by remember { mutableFloatStateOf(1f) }
+    var vitesse by remember { mutableFloatStateOf(Reglages.vitesseVideo) }
     var menuVitesse by remember { mutableStateOf(false) }
+    var menuPistes by remember { mutableStateOf(false) }
+    // Verrouillage tactile : l'écran ignore les appuis (lecture dans une poche, par un enfant…).
+    var verrouTactile by remember { mutableStateOf(false) }
+    var montrerCadenas by remember { mutableStateOf(false) }
+    LaunchedEffect(montrerCadenas) {
+        if (montrerCadenas) {
+            delay(2500)
+            montrerCadenas = false
+        }
+    }
+    BackHandler(enabled = verrouTactile) { montrerCadenas = true }
+    val groupesAudio = pistes.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+    val groupesTexte = pistes.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+    val nbAudio = groupesAudio.sumOf { g -> (0 until g.length).count { g.isTrackSupported(it) } }
+    val nbTexte = groupesTexte.sumOf { g -> (0 until g.length).count { g.isTrackSupported(it) } }
+    val sousTitresActifs = groupesTexte.any { it.isSelected }
 
     val audio = remember { contexte.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val volumeMax = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
@@ -394,6 +453,89 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    IconButton(onClick = {
+                        portraitForce = !portrait
+                        activiteUtilisateur = System.nanoTime()
+                    }) {
+                        Icon(Icons.Outlined.ScreenRotation, contentDescription = "Pivoter l'écran", tint = Color.White)
+                    }
+                    IconButton(onClick = {
+                        verrouTactile = true
+                        controles = false
+                        montrerCadenas = true
+                    }) {
+                        Icon(Icons.Outlined.Lock, contentDescription = "Verrouiller l'écran tactile", tint = Color.White)
+                    }
+                    if (nbAudio > 1 || nbTexte > 0) {
+                        Box {
+                            IconButton(onClick = { menuPistes = true; activiteUtilisateur = System.nanoTime() }) {
+                                Icon(Icons.Outlined.Subtitles, contentDescription = "Audio et sous-titres", tint = Color.White)
+                            }
+                            DropdownMenu(expanded = menuPistes, onDismissRequest = { menuPistes = false }) {
+                                if (nbAudio > 1) {
+                                    Text(
+                                        "Audio",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                    var rang = 0
+                                    groupesAudio.forEach { g ->
+                                        for (i in 0 until g.length) {
+                                            if (!g.isTrackSupported(i)) continue
+                                            rang++
+                                            val libelle = libellePiste(g, i, rang)
+                                            DropdownMenuItem(
+                                                text = { Text((if (g.isTrackSelected(i)) "• " else "") + libelle) },
+                                                onClick = {
+                                                    lecteur.trackSelectionParameters = lecteur.trackSelectionParameters.buildUpon()
+                                                        .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
+                                                        .build()
+                                                    menuPistes = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                if (nbTexte > 0) {
+                                    if (nbAudio > 1) HorizontalDivider()
+                                    Text(
+                                        "Sous-titres",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text((if (!sousTitresActifs) "• " else "") + "Désactivés") },
+                                        onClick = {
+                                            lecteur.trackSelectionParameters = lecteur.trackSelectionParameters.buildUpon()
+                                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                                                .build()
+                                            menuPistes = false
+                                        }
+                                    )
+                                    var rangTexte = 0
+                                    groupesTexte.forEach { g ->
+                                        for (i in 0 until g.length) {
+                                            if (!g.isTrackSupported(i)) continue
+                                            rangTexte++
+                                            val libelle = libellePiste(g, i, rangTexte)
+                                            DropdownMenuItem(
+                                                text = { Text((if (g.isTrackSelected(i)) "• " else "") + libelle) },
+                                                onClick = {
+                                                    lecteur.trackSelectionParameters = lecteur.trackSelectionParameters.buildUpon()
+                                                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                                                        .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
+                                                        .build()
+                                                    menuPistes = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Box {
                         TextButton(onClick = { menuVitesse = true; activiteUtilisateur = System.nanoTime() }) {
                             Text("Vitesse ${libelleVitesse(vitesse)}", color = Color.White)
@@ -405,6 +547,7 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                                     onClick = {
                                         vitesse = v
                                         lecteur.setPlaybackSpeed(v)
+                                        Reglages.changerVitesseVideo(v)
                                         menuVitesse = false
                                     }
                                 )
@@ -477,6 +620,32 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(Formats.duree(duree), color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+    
+        // Écran tactile verrouillé : tous les appuis sont ignorés, seul le cadenas permet de déverrouiller.
+        if (verrouTactile) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures { montrerCadenas = true } }
+            ) {
+                AnimatedVisibility(montrerCadenas, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
+                    IconButton(
+                        onClick = {
+                            verrouTactile = false
+                            montrerCadenas = false
+                            controles = true
+                            activiteUtilisateur = System.nanoTime()
+                        },
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(36.dp))
+                            .background(Color.Black.copy(alpha = 0.6f))
+                    ) {
+                        Icon(Icons.Outlined.LockOpen, contentDescription = "Déverrouiller l'écran tactile", tint = Color.White, modifier = Modifier.size(36.dp))
                     }
                 }
             }

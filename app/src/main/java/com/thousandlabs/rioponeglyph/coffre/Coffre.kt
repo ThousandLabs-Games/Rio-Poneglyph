@@ -31,12 +31,16 @@ object Coffre {
 
     const val ID_VIDEOS = "videos"
     const val ID_PAGES = "pages"
+    const val ID_CORBEILLE = "corbeille"
+    /** Durée de conservation dans la corbeille avant effacement définitif. */
+    const val DUREE_CORBEILLE_MS = 30L * 24 * 60 * 60 * 1000
     private const val NOM_INDEX = "index.rpi"
     private const val NOM_SECOURS = "index.rpi.bak"
 
     private val verrou = Any()
     private val noeuds = LinkedHashMap<String, Noeud>()
     private var dossierRacine: File? = null
+    private var appli: Context? = null
     @Volatile
     private var cleCoffre: ByteArray? = null
 
@@ -88,6 +92,7 @@ object Coffre {
             noeuds.clear()
             liste.forEach { noeuds[it.id] = it }
             dossierRacine = racine
+            appli = context.applicationContext
             cleCoffre = cle
 
             var modifie = !fiable
@@ -99,10 +104,18 @@ object Coffre {
                 noeuds[ID_PAGES] = Noeud(ID_PAGES, null, "Pages", TypeNoeud.DOSSIER, ajoute = 2L, systeme = true)
                 modifie = true
             }
+            if (ID_CORBEILLE !in noeuds) {
+                noeuds[ID_CORBEILLE] = Noeud(ID_CORBEILLE, null, "Corbeille", TypeNoeud.DOSSIER, ajoute = 3L, systeme = true)
+                modifie = true
+            }
             if (modifie) sauvegarderInterne()
             // Le nettoyage n'a lieu que si l'index principal est certain d'être complet.
             if (fiable) nettoyerOrphelins()
             _version.value++
+            // Effacement définitif de ce qui est dans la corbeille depuis plus de 30 jours.
+            val limite = System.currentTimeMillis() - DUREE_CORBEILLE_MS
+            val perimes = noeuds.values.filter { it.parent == ID_CORBEILLE && it.supprimeLe in 1 until limite }.map { it.id }
+            if (perimes.isNotEmpty()) runCatching { supprimer(perimes) }
         }
     }
 
@@ -165,7 +178,7 @@ object Coffre {
 
     fun nombreEnfants(id: String): Int = synchronized(verrou) { noeuds.values.count { it.parent == id } }
 
-    fun racines(): List<Noeud> = enfants(null).sortedWith(
+    fun racines(): List<Noeud> = enfants(null).filter { it.id != ID_CORBEILLE }.sortedWith(
         compareByDescending<Noeud> { it.systeme }.thenBy { it.ajoute }.thenBy(TriNaturel) { it.nom }
     )
 
@@ -251,7 +264,7 @@ object Coffre {
     fun rechercher(texte: String): List<Noeud> {
         val cible = normaliser(texte.trim())
         if (cible.isEmpty()) return emptyList()
-        return tous().filter { normaliser(it.nomComplet).contains(cible) }
+        return tous().filter { it.id != ID_CORBEILLE && !estDansCorbeille(it.id) && normaliser(it.nomComplet).contains(cible) }
             .sortedWith(compareBy(TriNaturel) { it.nom })
     }
 
@@ -307,7 +320,10 @@ object Coffre {
             val n = map[id] ?: continue
             if (n.systeme || n.parent == destination) continue
             if (descendantsInterne(map, id).any { it.id == destination }) continue
-            map[id] = n.copy(parent = destination, nom = nomUnique(map, destination, n.nom, n.extension, id))
+            map[id] = n.copy(
+                parent = destination, nom = nomUnique(map, destination, n.nom, n.extension, id),
+                supprimeLe = 0L, parentOrigine = null
+            )
             deplaces++
         }
         deplaces
@@ -321,6 +337,45 @@ object Coffre {
             final
         }
     }
+
+    /** Vrai si l'élément se trouve dans la corbeille (directement ou dans un dossier qui y est). */
+    fun estDansCorbeille(id: String): Boolean = chemin(id).any { it.id == ID_CORBEILLE } && id != ID_CORBEILLE
+
+    fun nombreDansCorbeille(): Int = nombreEnfants(ID_CORBEILLE)
+
+    /** Met des éléments à la corbeille (récupérables pendant 30 jours) ; renvoie leur nombre. */
+    fun mettreALaCorbeille(ids: Collection<String>): Int = modifier { map ->
+        val maintenant = System.currentTimeMillis()
+        var n = 0
+        for (id in ids) {
+            val e = map[id] ?: continue
+            if (e.systeme || e.parent == ID_CORBEILLE) continue
+            map[id] = e.copy(
+                parent = ID_CORBEILLE, parentOrigine = e.parent, supprimeLe = maintenant,
+                nom = nomUnique(map, ID_CORBEILLE, e.nom, e.extension, id)
+            )
+            n++
+        }
+        n
+    }
+
+    /** Remet des éléments de la corbeille à leur place d'origine (ou dans Videos / Pages si elle n'existe plus). */
+    fun restaurer(ids: Collection<String>): Int = modifier { map ->
+        var n = 0
+        for (id in ids) {
+            val e = map[id] ?: continue
+            if (e.parent != ID_CORBEILLE) continue
+            val origine = e.parentOrigine?.let { map[it] }
+                ?.takeIf { it.estDossier && it.id != ID_CORBEILLE && descendantsInterne(map, ID_CORBEILLE).none { d -> d.id == it.id } }
+            val cible = origine?.id ?: if (e.type == TypeNoeud.CHAPITRE) ID_PAGES else ID_VIDEOS
+            map[id] = e.copy(parent = cible, parentOrigine = null, supprimeLe = 0L, nom = nomUnique(map, cible, e.nom, e.extension, id))
+            n++
+        }
+        n
+    }
+
+    /** Vide la corbeille : effacement définitif de tout son contenu. */
+    fun viderCorbeille(): Int = supprimer(enfants(ID_CORBEILLE).map { it.id })
 
     /** Supprime définitivement des éléments (et leur contenu) du coffre. */
     fun supprimer(ids: Collection<String>): Int {
@@ -336,6 +391,7 @@ object Coffre {
         }
         // Les contenus ne sont effacés qu'une fois l'index enregistré sans eux.
         retires.forEach { n -> n.objets().forEach { fichierObjet(it).delete() } }
+        appli?.let { c -> runCatching { Historique.oublier(c, retires.map { it.id }) } }
         return retires.size
     }
 

@@ -1,6 +1,10 @@
 package com.thousandlabs.rioponeglyph.ui.composants
 
+import android.Manifest
 import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -162,6 +166,23 @@ fun DialogueOperation() {
             }
         }
     }
+    // Notifications d'avancement (Android 13 et plus) : demandées une seule fois, à la première opération.
+    val permissionNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        Session.reprendreVerrouAuto()
+    }
+    LaunchedEffect(e.termine) {
+        if (e.termine || Build.VERSION.SDK_INT < 33) return@LaunchedEffect
+        if (ContextCompat.checkSelfPermission(contexte, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return@LaunchedEffect
+        val prefs = contexte.getSharedPreferences("reglages", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("notifications_demandees", false)) return@LaunchedEffect
+        prefs.edit().putBoolean("notifications_demandees", true).apply()
+        Session.suspendreVerrouAuto()
+        try {
+            permissionNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } catch (ex: Exception) {
+            Session.reprendreVerrouAuto()
+        }
+    }
     DisposableEffect(e.termine) {
         vue.keepScreenOn = !e.termine
         onDispose { vue.keepScreenOn = false }
@@ -188,7 +209,7 @@ fun DialogueOperation() {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                     Text(
-                        "Gardez l'application ouverte jusqu'à la fin.",
+                        "Vous pouvez quitter l'application : l'opération continue et son avancement s'affiche dans les notifications.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 12.dp)

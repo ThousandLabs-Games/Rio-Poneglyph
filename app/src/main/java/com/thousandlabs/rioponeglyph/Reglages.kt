@@ -46,6 +46,8 @@ object Reglages {
         gestesVideo = prefs.getBoolean(K_GESTES, true)
         chapitreSuivant = prefs.getBoolean(K_CHAPITRE, true)
         willOfD = prefs.getBoolean(K_WILL_OF_D, true)
+        vitesseVideo = prefs.getFloat(K_VITESSE, 1f).takeIf { it in 0.25f..3f } ?: 1f
+        webtoonContinu = prefs.getBoolean(K_WEBTOON, true)
     }
 
     var animationOuverture by mutableStateOf(true)
@@ -70,6 +72,12 @@ object Reglages {
         private set
     var willOfD by mutableStateOf(true)
         private set
+    /** Vitesse de lecture vidéo, mémorisée d'une vidéo à l'autre. */
+    var vitesseVideo by mutableStateOf(1f)
+        private set
+    /** Défilement vertical : le chapitre suivant s'ouvre tout seul en continuant à faire défiler. */
+    var webtoonContinu by mutableStateOf(true)
+        private set
 
     fun changerAnimationOuverture(v: Boolean) { animationOuverture = v; ecrire(K_ANIMATION, v) }
     fun changerStyleAnimation(v: StyleAnimation) { styleAnimation = v; ecrire(K_STYLE, v.name) }
@@ -82,6 +90,8 @@ object Reglages {
     fun changerGestesVideo(v: Boolean) { gestesVideo = v; ecrire(K_GESTES, v) }
     fun changerChapitreSuivant(v: Boolean) { chapitreSuivant = v; ecrire(K_CHAPITRE, v) }
     fun changerWillOfD(v: Boolean) { willOfD = v; ecrire(K_WILL_OF_D, v) }
+    fun changerVitesseVideo(v: Float) { vitesseVideo = v; prefs.edit().putFloat(K_VITESSE, v).apply() }
+    fun changerWebtoonContinu(v: Boolean) { webtoonContinu = v; ecrire(K_WEBTOON, v) }
 
     private fun ecrire(cle: String, v: Boolean) = prefs.edit().putBoolean(cle, v).apply()
     private fun ecrire(cle: String, v: String) = prefs.edit().putString(cle, v).apply()
@@ -100,4 +110,6 @@ object Reglages {
     private const val K_GESTES = "gestes_video"
     private const val K_CHAPITRE = "chapitre_suivant"
     private const val K_WILL_OF_D = "will_of_d"
+    private const val K_VITESSE = "vitesse_video"
+    private const val K_WEBTOON = "webtoon_continu"
 }

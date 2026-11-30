@@ -24,6 +24,13 @@ object PreferencesTri {
     fun croissant(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("croissant", true)
 
+    fun grille(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("grille", false)
+
+    fun enregistrerGrille(context: Context, grille: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("grille", grille).apply()
+    }
+
     fun enregistrer(context: Context, critere: CritereTri, croissant: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("tri", critere.name).putBoolean("croissant", croissant).apply()

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
@@ -55,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -88,6 +90,13 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
     var messageBiometrie by remember { mutableStateOf<String?>(null) }
     var choix by remember { mutableStateOf<Choix?>(null) }
     var apercu by remember { mutableStateOf(false) }
+    // Réduire la protection (verrouillage, délai, captures) exige le code : quelqu'un qui trouve
+    // le coffre ouvert un instant ne peut pas le laisser ouvert pour plus tard.
+    var aConfirmer by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    fun avecCode(action: () -> Unit) {
+        aConfirmer = action
+    }
 
     when (choix) {
         Choix.STYLE -> DialogueChoix(
@@ -100,9 +109,33 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
         )
         Choix.DELAI -> DialogueChoix(
             "Délai avant verrouillage", DelaiVerrou.entries.map { it to it.libelle },
-            Reglages.delaiVerrou, { Reglages.changerDelaiVerrou(it) }, { choix = null }
+            Reglages.delaiVerrou,
+            { d ->
+                if (d.ms > Reglages.delaiVerrou.ms) avecCode { Reglages.changerDelaiVerrou(d) }
+                else Reglages.changerDelaiVerrou(d)
+            },
+            { choix = null }
         )
         null -> Unit
+    }
+    aConfirmer?.let { action ->
+        Dialog(
+            onDismissRequest = { aConfirmer = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                EcranVerrou(
+                    verrou = verrou,
+                    titre = "Confirmez votre identité",
+                    sousTitre = "Ce réglage réduit la protection du coffre",
+                    onSucces = {
+                        aConfirmer = null
+                        action()
+                    },
+                    onRetour = { aConfirmer = null }
+                )
+            }
+        }
     }
     if (apercu) {
         Dialog(
@@ -179,8 +212,11 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Icons.Outlined.Shield, "Verrouillage en arrière-plan",
                 if (Reglages.verrouArrierePlan) "Le coffre se verrouille quand vous quittez l'application"
                 else "Désactivé : le coffre reste ouvert jusqu'à fermeture ou verrouillage manuel",
-                Reglages.verrouArrierePlan, Reglages::changerVerrouArrierePlan
-            )
+                Reglages.verrouArrierePlan
+            ) { active ->
+                if (active) Reglages.changerVerrouArrierePlan(true)
+                else avecCode { Reglages.changerVerrouArrierePlan(false) }
+            }
             LigneReglage(
                 Icons.Outlined.LockClock, "Délai avant verrouillage", Reglages.delaiVerrou.libelle,
                 onClic = { choix = Choix.DELAI },
@@ -192,9 +228,13 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 if (Reglages.confidentialite) "Captures d'écran bloquées, aperçu masqué dans les applications récentes"
                 else "Désactivée : captures d'écran et aperçu autorisés",
                 Reglages.confidentialite
-            ) {
-                Reglages.changerConfidentialite(it)
-                Biometrie.activite(contexte)?.let { a -> MainActivity.appliquerConfidentialite(a) }
+            ) { active ->
+                val appliquer = {
+                    Reglages.changerConfidentialite(active)
+                    Biometrie.activite(contexte)?.let { a -> MainActivity.appliquerConfidentialite(a) }
+                    Unit
+                }
+                if (active) appliquer() else avecCode(appliquer)
             }
             LigneReglage(Icons.Outlined.Timer, "Blocage temporaire", "Toujours actif : après 5 tentatives échouées, durée croissante")
 
@@ -247,6 +287,11 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Icons.AutoMirrored.Outlined.MenuBook, "Bouton « Chapitre suivant »",
                 "Affiché à la dernière page d'un chapitre",
                 Reglages.chapitreSuivant, Reglages::changerChapitreSuivant
+            )
+            LigneInterrupteur(
+                Icons.Outlined.ViewDay, "Lecture continue des chapitres",
+                "En défilement vertical, le chapitre suivant s'ouvre tout seul à la fin du chapitre",
+                Reglages.webtoonContinu, Reglages::changerWebtoonContinu
             )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))

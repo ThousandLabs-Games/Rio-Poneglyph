@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,6 +23,8 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
@@ -58,6 +63,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thousandlabs.rioponeglyph.Reglages
 import com.thousandlabs.rioponeglyph.coffre.Coffre
+import com.thousandlabs.rioponeglyph.coffre.Historique
+import com.thousandlabs.rioponeglyph.ui.composants.IndicateurAvancement
+import com.thousandlabs.rioponeglyph.ui.composants.MiniatureRemplie
 import com.thousandlabs.rioponeglyph.coffre.Noeud
 import com.thousandlabs.rioponeglyph.coffre.Operations
 import com.thousandlabs.rioponeglyph.ui.composants.CubePoneglyph
@@ -78,6 +86,10 @@ fun EcranAccueil(onPlus: () -> Unit, onVerrouiller: () -> Unit, onOuvrir: (Noeud
     val messages = remember { SnackbarHostState() }
     val version by Coffre.version.collectAsState()
     val racines = remember(version) { Coffre.racines() }
+    val versionHistorique = Historique.version.intValue
+    val aReprendre = remember(version, versionHistorique) { Historique.aReprendre(contexte) }
+    val epingles = remember(version, versionHistorique) { Historique.epingles(contexte) }
+    val dansCorbeille = remember(version) { Coffre.nombreDansCorbeille() }
     var requete by remember { mutableStateOf("") }
     val resultats = remember(version, requete) { Coffre.rechercher(requete) }
     var menuImport by remember { mutableStateOf(false) }
@@ -188,6 +200,35 @@ fun EcranAccueil(onPlus: () -> Unit, onVerrouiller: () -> Unit, onOuvrir: (Noeud
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    if (aReprendre.isNotEmpty()) {
+                        item {
+                            Text(
+                                "Reprendre",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(aReprendre, key = { it.id }) { n ->
+                                    CarteReprise(n, Historique.avancement(contexte, n)) { ouvrir(n) }
+                                }
+                            }
+                        }
+                    }
+                    if (epingles.isNotEmpty()) {
+                        item {
+                            Text(
+                                "Épinglés",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        items(epingles, key = { "epingle-" + it.id }) { d ->
+                            val chemin = Coffre.chemin(d.id).dropLast(1).joinToString(" / ") { it.nom }
+                            CarteDossier(Icons.Outlined.PushPin, d.nom, chemin.ifEmpty { "Dossier épinglé" }, detailNoeud(d)) { onOuvrir(d) }
+                        }
+                    }
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -215,6 +256,15 @@ fun EcranAccueil(onPlus: () -> Unit, onVerrouiller: () -> Unit, onOuvrir: (Noeud
                             else -> "Dossier personnel"
                         }
                         CarteDossier(icone, d.nom, description, detailNoeud(d)) { onOuvrir(d) }
+                    }
+                    item(key = "corbeille") {
+                        Coffre.noeud(Coffre.ID_CORBEILLE)?.let { c ->
+                            CarteDossier(
+                                Icons.Outlined.Delete, "Corbeille",
+                                "Éléments supprimés, gardés 30 jours",
+                                if (dansCorbeille <= 1) "$dansCorbeille élément" else "$dansCorbeille éléments"
+                            ) { onOuvrir(c) }
+                        }
                     }
                 }
             }
@@ -259,5 +309,28 @@ private fun CarteDossier(icone: ImageVector, nom: String, description: String, c
             }
             Text(contenu, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** Carte « Reprendre » : miniature, nom et avancement d'une vidéo ou d'un chapitre en cours. */
+@Composable
+private fun CarteReprise(n: Noeud, avancement: Float?, onClic: () -> Unit) {
+    Column(
+        Modifier
+            .width(150.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClic)
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
+            MiniatureRemplie(n)
+        }
+        Text(
+            n.nom,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        IndicateurAvancement(avancement, false, Modifier.padding(top = 4.dp))
     }
 }
