@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Forward10
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.AutoFixOff
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.ScreenRotation
@@ -81,6 +83,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.thousandlabs.rioponeglyph.lecteur.AmeliorationVideo
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -140,9 +143,25 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
             val reprise = if (Reglages.repriseVideo) Positions.lire(contexte, id) else 0L
             setMediaSource(source, if (noeud.duree <= 0 || reprise < noeud.duree - 5_000) reprise else 0L)
             setPlaybackSpeed(Reglages.vitesseVideo)
+            // Amélioration de l'image calculée pendant la lecture (le fichier n'est jamais modifié).
+            if (Reglages.ameliorationVideo) runCatching { setVideoEffects(AmeliorationVideo.effets()) }
             prepare()
             playWhenReady = true
         }
+    }
+
+    var amelioration by remember(id) { mutableStateOf(Reglages.ameliorationVideo) }
+
+    /** Active ou coupe l'amélioration de l'image en gardant la position et l'état de lecture. */
+    fun appliquerAmelioration(actif: Boolean) {
+        amelioration = actif
+        val position = lecteur.currentPosition
+        val jouer = lecteur.playWhenReady
+        lecteur.stop()
+        runCatching { lecteur.setVideoEffects(if (actif) AmeliorationVideo.effets() else emptyList()) }
+        lecteur.prepare()
+        lecteur.seekTo(position)
+        lecteur.playWhenReady = jouer
     }
 
     fun enregistrerPosition() {
@@ -222,6 +241,13 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                // Puce graphique incompatible avec l'amélioration : lecture normale, sans amélioration.
+                if (amelioration && (error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED ||
+                        error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED)
+                ) {
+                    appliquerAmelioration(false)
+                    return
+                }
                 erreur = "Lecture impossible (${error.errorCodeName}). Le format de cette vidéo n'est peut-être pas pris en charge."
             }
         }
@@ -453,6 +479,16 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    IconButton(onClick = {
+                        appliquerAmelioration(!amelioration)
+                        activiteUtilisateur = System.nanoTime()
+                    }) {
+                        Icon(
+                            if (amelioration) Icons.Outlined.AutoFixHigh else Icons.Outlined.AutoFixOff,
+                            contentDescription = if (amelioration) "Désactiver l'amélioration de l'image" else "Améliorer l'image",
+                            tint = if (amelioration) MaterialTheme.colorScheme.primary else Color.White
+                        )
+                    }
                     IconButton(onClick = {
                         portraitForce = !portrait
                         activiteUtilisateur = System.nanoTime()

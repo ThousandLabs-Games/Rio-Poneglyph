@@ -49,6 +49,7 @@ object Reglages {
         vitesseVideo = prefs.getFloat(K_VITESSE, 1f).takeIf { it in 0.25f..3f } ?: 1f
         webtoonContinu = prefs.getBoolean(K_WEBTOON, true)
         netteteRenforcee = prefs.getBoolean(K_NETTETE, true)
+        ameliorationVideo = prefs.getBoolean(K_AMELIORATION, true)
     }
 
     var animationOuverture by mutableStateOf(true)
@@ -99,6 +100,11 @@ object Reglages {
         private set
     fun changerNettete(v: Boolean) { netteteRenforcee = v; ecrire(K_NETTETE, v) }
 
+    /** Lecteur vidéo : amélioration de l'image (contours affinés, léger contraste) calculée pendant la lecture. */
+    var ameliorationVideo by mutableStateOf(true)
+        private set
+    fun changerAmeliorationVideo(v: Boolean) { ameliorationVideo = v; ecrire(K_AMELIORATION, v) }
+
     private fun ecrire(cle: String, v: Boolean) = prefs.edit().putBoolean(cle, v).apply()
     private fun ecrire(cle: String, v: String) = prefs.edit().putString(cle, v).apply()
 
@@ -119,4 +125,5 @@ object Reglages {
     private const val K_VITESSE = "vitesse_video"
     private const val K_WEBTOON = "webtoon_continu"
     private const val K_NETTETE = "lecture_nettete"
+    private const val K_AMELIORATION = "video_amelioration"
 }

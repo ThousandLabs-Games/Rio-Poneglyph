@@ -113,6 +113,7 @@ private val GUIDE = listOf(
             "L'écran se met en paysage ou en portrait selon la vidéo. Le bouton de rotation en haut force l'autre sens.",
             "Le cadenas en haut verrouille l'écran tactile : les appuis sont ignorés. Touchez l'écran puis le cadenas ouvert pour déverrouiller.",
             "Le bouton Audio et sous-titres (si la vidéo en contient) permet de choisir la langue ou d'afficher les sous-titres.",
+            "Le bouton baguette magique, en haut, améliore l'image (contours affinés, léger contraste), surtout pour les vidéos en basse définition. Touchez-le de nouveau pour revenir à l'image d'origine.",
             "Touchez l'écran pour afficher les commandes. Faites glisser la barre pour aller à un moment précis.",
             "Double appui à gauche ou à droite : recul ou avance de 10 secondes.",
             "Glissement vertical à gauche : luminosité. Glissement vertical à droite : volume.",
@@ -197,6 +198,14 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.5.0",
+        listOf(
+            "Amélioration de l'image des vidéos : contours affinés et léger contraste calculés pendant la lecture, plus marqués pour les vidéos en basse définition. Le fichier n'est jamais modifié.",
+            "Bouton baguette magique en haut du lecteur pour l'activer ou la couper à tout moment ; réglage « Amélioration de l'image des vidéos » dans Plus (activé par défaut).",
+            "Si la puce graphique du téléphone ne la supporte pas, la lecture continue normalement, sans amélioration."
+        )
+    ),
     Version(
         "1.4.0",
         listOf(

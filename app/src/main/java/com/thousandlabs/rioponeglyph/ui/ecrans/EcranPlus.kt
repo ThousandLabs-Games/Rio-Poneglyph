@@ -299,6 +299,11 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 "Images affichées en pleine résolution avec des contours affinés, surtout en mode webtoon",
                 Reglages.netteteRenforcee, Reglages::changerNettete
             )
+            LigneInterrupteur(
+                Icons.Outlined.AutoFixHigh, "Amélioration de l'image des vidéos",
+                "Contours affinés et léger contraste pendant la lecture, surtout utile pour les vidéos en basse définition",
+                Reglages.ameliorationVideo, Reglages::changerAmeliorationVideo
+            )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 

@@ -1,3 +1,9 @@
+## Rio Poneglyph 1.5.0
+
+- Amélioration de l'image des vidéos : contours affinés et léger contraste calculés pendant la lecture, plus marqués pour les vidéos en basse définition. Le fichier n'est jamais modifié.
+- Bouton baguette magique en haut du lecteur pour l'activer ou la couper à tout moment ; réglage « Amélioration de l'image des vidéos » dans Plus (activé par défaut).
+- Si la puce graphique du téléphone ne la supporte pas, la lecture continue normalement, sans amélioration.
+
 ## Rio Poneglyph 1.4.0
 
 - Pages plus nettes : chaque planche est affichée à la largeur exacte de l'écran avec un filtrage de qualité, au lieu d'une image réduite de moitié ; les longues bandes webtoon gardent leur pleine résolution.
