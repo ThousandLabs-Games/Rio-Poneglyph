@@ -48,6 +48,7 @@ object Reglages {
         willOfD = prefs.getBoolean(K_WILL_OF_D, true)
         vitesseVideo = prefs.getFloat(K_VITESSE, 1f).takeIf { it in 0.25f..3f } ?: 1f
         webtoonContinu = prefs.getBoolean(K_WEBTOON, true)
+        netteteRenforcee = prefs.getBoolean(K_NETTETE, true)
     }
 
     var animationOuverture by mutableStateOf(true)
@@ -93,6 +94,11 @@ object Reglages {
     fun changerVitesseVideo(v: Float) { vitesseVideo = v; prefs.edit().putFloat(K_VITESSE, v).apply() }
     fun changerWebtoonContinu(v: Boolean) { webtoonContinu = v; ecrire(K_WEBTOON, v) }
 
+    /** Lecteur de pages : léger renforcement des contours, utile pour les images de faible résolution (webtoons). */
+    var netteteRenforcee by mutableStateOf(true)
+        private set
+    fun changerNettete(v: Boolean) { netteteRenforcee = v; ecrire(K_NETTETE, v) }
+
     private fun ecrire(cle: String, v: Boolean) = prefs.edit().putBoolean(cle, v).apply()
     private fun ecrire(cle: String, v: String) = prefs.edit().putString(cle, v).apply()
 
@@ -112,4 +118,5 @@ object Reglages {
     private const val K_WILL_OF_D = "will_of_d"
     private const val K_VITESSE = "vitesse_video"
     private const val K_WEBTOON = "webtoon_continu"
+    private const val K_NETTETE = "lecture_nettete"
 }

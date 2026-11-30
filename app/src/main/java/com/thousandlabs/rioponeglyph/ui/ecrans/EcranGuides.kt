@@ -125,6 +125,7 @@ private val GUIDE = listOf(
         listOf(
             "Touchez un chapitre pour l'ouvrir. La lecture reprend à la dernière page lue.",
             "Trois modes en haut de l'écran : défilement vertical (webtoon), planche par planche, aperçu de toutes les pages.",
+            "Réglage « Netteté renforcée » (Plus) : images en pleine résolution et contours affinés, idéal pour les webtoons. Double appui ou pincement pour zoomer : la planche reste nette.",
             "En mode planche par planche, choisissez le sens : de gauche à droite, ou de droite à gauche pour les mangas.",
             "Zoom à deux doigts ou par double appui sur une planche. Touchez l'écran pour afficher ou masquer les commandes.",
             "Dans l'aperçu, touchez une page pour y aller directement.",
@@ -196,6 +197,15 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.4.0",
+        listOf(
+            "Pages plus nettes : chaque planche est affichée à la largeur exacte de l'écran avec un filtrage de qualité, au lieu d'une image réduite de moitié ; les longues bandes webtoon gardent leur pleine résolution.",
+            "Nouveau réglage « Netteté renforcée » (activé par défaut) : contours affinés, surtout pour les webtoons de faible résolution.",
+            "Mode planche par planche : planches chargées au double de la résolution de l'écran, nettes même en zoomant.",
+            "Chapitres incomplets reçus de Will of D (pages manquantes conservées volontairement) : seules les pages présentes sont importées."
+        )
+    ),
     Version(
         "1.3.0",
         listOf(

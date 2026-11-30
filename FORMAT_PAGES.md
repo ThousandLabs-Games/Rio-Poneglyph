@@ -45,6 +45,7 @@ Mon chapitre/
 | `partie` | Version 2, facultatif : partie d'un chapitre téléchargé en plusieurs fois (1, 2…) |
 | `cle_serie` | Version 2, facultatif : identifiant stable de la série (dossier retrouvé même renommé) |
 | `cle_element` | Version 2, facultatif : identifiant stable du chapitre ; deux envois de même clé sont fusionnés |
+| `pages_manquantes` | Facultatif : numéros des pages absentes quand l'utilisateur a choisi dans Will of D de conserver un chapitre incomplet |
 
 La version 1 reste lue telle quelle.
 

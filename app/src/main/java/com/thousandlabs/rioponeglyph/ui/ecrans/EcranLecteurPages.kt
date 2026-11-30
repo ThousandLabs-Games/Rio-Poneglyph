@@ -3,7 +3,6 @@ package com.thousandlabs.rioponeglyph.ui.ecrans
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.graphics.BitmapFactory
 import android.util.LruCache
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
@@ -71,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,6 +94,7 @@ import com.thousandlabs.rioponeglyph.coffre.Coffre
 import com.thousandlabs.rioponeglyph.coffre.FormatChiffre
 import com.thousandlabs.rioponeglyph.coffre.Page
 import com.thousandlabs.rioponeglyph.coffre.Positions
+import com.thousandlabs.rioponeglyph.lecteur.DecodagePages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,20 +118,14 @@ private object CachePages {
 
     fun lire(cle: String): ImageBitmap? = cache.get(cle)
 
-    fun charger(objet: String, largeurMax: Int): ImageBitmap? {
-        val cle = "$objet@$largeurMax"
+    fun cle(objet: String, largeurMax: Int, nettete: Boolean) = "$objet@$largeurMax@$nettete"
+
+    fun charger(objet: String, largeurMax: Int, nettete: Boolean): ImageBitmap? {
+        val cle = cle(objet, largeurMax, nettete)
         cache.get(cle)?.let { return it }
         val image = runCatching {
             val octets = FormatChiffre.dechiffrerOctets(Coffre.cle(), Coffre.fichierObjet(objet))
-            val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(octets, 0, octets.size, limites)
-            if (limites.outWidth <= 0 || limites.outHeight <= 0) return@runCatching null
-            var echantillon = 1
-            while (limites.outWidth / (echantillon * 2) >= largeurMax ||
-                (limites.outWidth.toLong() / echantillon) * (limites.outHeight.toLong() / echantillon) > 16_000_000L
-            ) echantillon *= 2
-            BitmapFactory.decodeByteArray(octets, 0, octets.size, BitmapFactory.Options().apply { inSampleSize = echantillon })
-                ?.asImageBitmap()
+            DecodagePages.decoder(octets, largeurMax, nettete)?.asImageBitmap()
         }.getOrNull()
         if (image != null) cache.put(cle, image)
         return image
@@ -138,9 +133,9 @@ private object CachePages {
 }
 
 @Composable
-private fun imagePage(objet: String, largeurMax: Int): ImageBitmap? {
-    val image by produceState(CachePages.lire("$objet@$largeurMax"), objet, largeurMax) {
-        if (value == null) value = withContext(Dispatchers.IO) { CachePages.charger(objet, largeurMax) }
+private fun imagePage(objet: String, largeurMax: Int, nettete: Boolean = Reglages.netteteRenforcee): ImageBitmap? {
+    val image by produceState(CachePages.lire(CachePages.cle(objet, largeurMax, nettete)), objet, largeurMax, nettete) {
+        if (value == null) value = withContext(Dispatchers.IO) { CachePages.charger(objet, largeurMax, nettete) }
     }
     return image
 }
@@ -416,6 +411,7 @@ private fun PageVerticale(page: Page, largeur: Int) {
             image,
             contentDescription = null,
             contentScale = ContentScale.FillWidth,
+            filterQuality = FilterQuality.High,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(image.width.toFloat() / image.height.coerceAtLeast(1))
@@ -433,7 +429,8 @@ private fun PageVerticale(page: Page, largeur: Int) {
 /** Planche avec zoom à deux doigts et double appui ; le glissement à un doigt tourne la page. */
 @Composable
 private fun PageZoomable(page: Page, largeur: Int, onAppui: () -> Unit) {
-    val image = imagePage(page.objet, largeur)
+    // Planche décodée au double de l'écran : elle reste nette quand on zoome.
+    val image = imagePage(page.objet, (largeur * 2).coerceAtMost(2880))
     var echelle by remember { mutableFloatStateOf(1f) }
     var decalage by remember { mutableStateOf(Offset.Zero) }
     Box(
@@ -473,6 +470,7 @@ private fun PageZoomable(page: Page, largeur: Int, onAppui: () -> Unit) {
                 image,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer(scaleX = echelle, scaleY = echelle, translationX = decalage.x, translationY = decalage.y)
@@ -485,7 +483,7 @@ private fun PageZoomable(page: Page, largeur: Int, onAppui: () -> Unit) {
 
 @Composable
 private fun Vignette(page: Page, numero: Int, courante: Boolean, onClic: () -> Unit) {
-    val image = imagePage(page.objet, 320)
+    val image = imagePage(page.objet, 320, nettete = false)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClic)) {
         Box(
             contentAlignment = Alignment.Center,

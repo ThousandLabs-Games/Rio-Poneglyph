@@ -1,3 +1,10 @@
+## Rio Poneglyph 1.4.0
+
+- Pages plus nettes : chaque planche est affichée à la largeur exacte de l'écran avec un filtrage de qualité, au lieu d'une image réduite de moitié ; les longues bandes webtoon gardent leur pleine résolution.
+- Nouveau réglage « Netteté renforcée » (activé par défaut) : contours affinés, surtout pour les webtoons de faible résolution.
+- Mode planche par planche : planches chargées au double de la résolution de l'écran, nettes même en zoomant.
+- Chapitres incomplets reçus de Will of D (pages manquantes conservées volontairement) : seules les pages présentes sont importées.
+
 ## Rio Poneglyph 1.3.0
 
 Confort d'utilisation et sécurité renforcée.

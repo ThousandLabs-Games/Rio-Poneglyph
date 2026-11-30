@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.outlined.ViewDay
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
@@ -292,6 +293,11 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Icons.Outlined.ViewDay, "Lecture continue des chapitres",
                 "En défilement vertical, le chapitre suivant s'ouvre tout seul à la fin du chapitre",
                 Reglages.webtoonContinu, Reglages::changerWebtoonContinu
+            )
+            LigneInterrupteur(
+                Icons.Outlined.AutoFixHigh, "Netteté renforcée",
+                "Images affichées en pleine résolution avec des contours affinés, surtout en mode webtoon",
+                Reglages.netteteRenforcee, Reglages::changerNettete
             )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
