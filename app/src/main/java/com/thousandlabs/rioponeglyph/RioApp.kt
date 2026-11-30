@@ -19,6 +19,7 @@ class RioApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Reglages.init(this)
+        com.thousandlabs.rioponeglyph.coffre.Operations.init(this)
         verrou = GestionVerrou(this)
         // Verrouillage quand l'application quitte l'écran (immédiat ou différé selon les réglages).
         ProcessLifecycleOwner.get().lifecycle.addObserver(

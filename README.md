@@ -49,7 +49,8 @@ Will of D : https://github.com/ThousandLabs-Games/Will-of-D
 | Guide « Comment faire » et Nouveautés intégrés | Version 1.0 |
 | Icône plein cadre et animation d'ouverture tirée de la même pierre | Version 1.1.1 |
 | Réglages : style et durée d'animation, verrouillage en arrière-plan avec délai, confidentialité et fonctions des lecteurs activables | Version 1.2 |
-| Renforcement de la sécurité après test d'intrusion | Version 1.2.1 |
+| Reprendre, épingles, avancement, corbeille 30 jours, grille, opérations en arrière-plan, lecteur vidéo complet (orientation, verrou tactile, pistes), images en glissement, lecture continue | Version 1.3 |
+| Renforcement de la sécurité après test d'intrusion | Version 1.3 |
 
 ## Confidentialité
 

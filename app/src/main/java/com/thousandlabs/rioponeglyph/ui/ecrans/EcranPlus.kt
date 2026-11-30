@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
@@ -286,6 +287,11 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Icons.AutoMirrored.Outlined.MenuBook, "Bouton « Chapitre suivant »",
                 "Affiché à la dernière page d'un chapitre",
                 Reglages.chapitreSuivant, Reglages::changerChapitreSuivant
+            )
+            LigneInterrupteur(
+                Icons.Outlined.ViewDay, "Lecture continue des chapitres",
+                "En défilement vertical, le chapitre suivant s'ouvre tout seul à la fin du chapitre",
+                Reglages.webtoonContinu, Reglages::changerWebtoonContinu
             )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))

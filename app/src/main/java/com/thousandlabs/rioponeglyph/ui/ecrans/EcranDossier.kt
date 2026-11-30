@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as itemsGrille
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -25,6 +28,11 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteForever
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.RestoreFromTrash
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -66,8 +74,10 @@ import androidx.compose.ui.unit.dp
 import com.thousandlabs.rioponeglyph.Session
 import com.thousandlabs.rioponeglyph.coffre.Coffre
 import com.thousandlabs.rioponeglyph.coffre.Exportation
+import com.thousandlabs.rioponeglyph.coffre.Historique
 import com.thousandlabs.rioponeglyph.coffre.Noeud
 import com.thousandlabs.rioponeglyph.coffre.Operations
+import com.thousandlabs.rioponeglyph.ui.composants.CaseNoeud
 import com.thousandlabs.rioponeglyph.ui.composants.CritereTri
 import com.thousandlabs.rioponeglyph.ui.composants.DialogueConfirmation
 import com.thousandlabs.rioponeglyph.ui.composants.DialogueDestination
@@ -107,6 +117,17 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
         if (r.isEmpty()) tous else tous.filter { it.nomComplet.lowercase().contains(r) }
     }
     val chemin = remember(version, id) { Coffre.chemin(id).dropLast(1).joinToString(" / ") { it.nom } }
+    val estCorbeille = id == Coffre.ID_CORBEILLE
+    var grille by remember { mutableStateOf(PreferencesTri.grille(contexte)) }
+    val versionHistorique = Historique.version.intValue
+    var epingle by remember(id, versionHistorique) { mutableStateOf(Historique.estEpingle(contexte, id)) }
+    var confirmerVider by remember { mutableStateOf(false) }
+
+    fun detail(n: Noeud): String =
+        if (estCorbeille && n.supprimeLe > 0L) {
+            val jours = ((n.supprimeLe + Coffre.DUREE_CORBEILLE_MS - System.currentTimeMillis()) / 86_400_000L).coerceAtLeast(0L)
+            "Effacé définitivement dans $jours jour(s) · ${detailNoeud(n)}"
+        } else detailNoeud(n)
 
     var menuTri by remember { mutableStateOf(false) }
     var menuImport by remember { mutableStateOf(false) }
@@ -182,26 +203,44 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                         IconButton(onClick = {
                             selection.clear(); selection.addAll(elements.map { it.id })
                         }) { Icon(Icons.Outlined.SelectAll, contentDescription = "Tout sélectionner") }
-                        if (selection.size == 1) {
+                        if (estCorbeille) {
+                            IconButton(onClick = {
+                                val ids = selection.toList()
+                                selection.clear()
+                                executer({ Coffre.restaurer(ids) }, "Restauré")
+                            }) { Icon(Icons.Outlined.RestoreFromTrash, contentDescription = "Restaurer") }
+                        }
+                        if (selection.size == 1 && !estCorbeille) {
                             IconButton(onClick = { aRenommer = Coffre.noeud(selection.first()) }) {
                                 Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = "Renommer")
                             }
                         }
-                        IconButton(onClick = { transfert = Transfert.DEPLACER }) {
-                            Icon(Icons.AutoMirrored.Outlined.DriveFileMove, contentDescription = "Déplacer")
-                        }
-                        IconButton(onClick = { transfert = Transfert.COPIER }) {
-                            Icon(Icons.Outlined.ContentCopy, contentDescription = "Copier")
+                        if (!estCorbeille) {
+                            IconButton(onClick = { transfert = Transfert.DEPLACER }) {
+                                Icon(Icons.AutoMirrored.Outlined.DriveFileMove, contentDescription = "Déplacer")
+                            }
+                            IconButton(onClick = { transfert = Transfert.COPIER }) {
+                                Icon(Icons.Outlined.ContentCopy, contentDescription = "Copier")
+                            }
                         }
                         IconButton(onClick = { choixSortie = true }) {
                             Icon(Icons.Outlined.FileUpload, contentDescription = "Exporter")
                         }
                         IconButton(onClick = { confirmerSuppression = true }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "Supprimer")
+                            Icon(
+                                if (estCorbeille) Icons.Outlined.DeleteForever else Icons.Outlined.Delete,
+                                contentDescription = if (estCorbeille) "Supprimer définitivement" else "Mettre à la corbeille"
+                            )
                         }
                     } else {
                         IconButton(onClick = { recherche = if (recherche == null) "" else null }) {
                             Icon(Icons.Outlined.Search, contentDescription = "Rechercher")
+                        }
+                        IconButton(onClick = { grille = !grille; PreferencesTri.enregistrerGrille(contexte, grille) }) {
+                            Icon(
+                                if (grille) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
+                                contentDescription = if (grille) "Affichage en liste" else "Affichage en grille"
+                            )
                         }
                         Box {
                             IconButton(onClick = { menuTri = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = "Trier") }
@@ -227,8 +266,27 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                                 )
                             }
                         }
-                        IconButton(onClick = { nouveauDossier = true }) {
-                            Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Nouveau sous-dossier")
+                        if (estCorbeille) {
+                            if (elements.isNotEmpty()) {
+                                IconButton(onClick = { confirmerVider = true }) {
+                                    Icon(Icons.Outlined.DeleteForever, contentDescription = "Vider la corbeille")
+                                }
+                            }
+                        } else {
+                            IconButton(onClick = {
+                                epingle = !epingle
+                                Historique.epingler(contexte, id, epingle)
+                                signaler(if (epingle) "Épinglé sur l'accueil" else "Retiré de l'accueil")
+                            }) {
+                                Icon(
+                                    Icons.Outlined.PushPin,
+                                    contentDescription = if (epingle) "Retirer de l'accueil" else "Épingler sur l'accueil",
+                                    tint = if (epingle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(onClick = { nouveauDossier = true }) {
+                                Icon(Icons.Outlined.CreateNewFolder, contentDescription = "Nouveau sous-dossier")
+                            }
                         }
                         IconButton(onClick = onPlus) { Icon(Icons.Outlined.Settings, contentDescription = "Réglages et outils") }
                     }
@@ -236,7 +294,7 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
             )
         },
         floatingActionButton = {
-            if (!modeSelection) {
+            if (!modeSelection && !estCorbeille) {
                 Box {
                     ExtendedFloatingActionButton(
                         onClick = { if (!Operations.enCours) menuImport = true else signaler("Une opération est déjà en cours.") },
@@ -290,12 +348,17 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                     )
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        if (recherche.isNullOrBlank()) "Ce dossier est vide" else "Aucun résultat",
+                        when {
+                            !recherche.isNullOrBlank() -> "Aucun résultat"
+                            estCorbeille -> "La corbeille est vide"
+                            else -> "Ce dossier est vide"
+                        },
                         style = MaterialTheme.typography.titleMedium
                     )
                     if (recherche.isNullOrBlank()) {
                         Text(
-                            "Appuyez sur Importer pour y déplacer des fichiers.",
+                            if (estCorbeille) "Les éléments supprimés y restent 30 jours avant d'être effacés définitivement."
+                            else "Appuyez sur Importer pour y déplacer des fichiers.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -303,22 +366,45 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                     }
                 }
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
-                    items(elements, key = { it.id }) { n ->
-                        val choisi = n.id in selection
-                        LigneNoeud(
-                            noeud = n,
-                            detail = detailNoeud(n),
-                            modeSelection = modeSelection,
-                            selectionne = choisi,
-                            onClic = {
-                                when {
-                                    modeSelection -> if (choisi) selection.remove(n.id) else selection.add(n.id)
-                                    else -> messageNonOuvrable(n)?.let { signaler(it) } ?: onOuvrir(n)
-                                }
-                            },
-                            onClicLong = { if (!choisi) selection.add(n.id) }
-                        )
+                fun clic(n: Noeud) {
+                    val choisi = n.id in selection
+                    when {
+                        modeSelection -> if (choisi) selection.remove(n.id) else selection.add(n.id)
+                        else -> messageNonOuvrable(n)?.let { signaler(it) } ?: onOuvrir(n)
+                    }
+                }
+                if (grille) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(112.dp),
+                        contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 96.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        itemsGrille(elements, key = { it.id }) { n ->
+                            CaseNoeud(
+                                noeud = n,
+                                modeSelection = modeSelection,
+                                selectionne = n.id in selection,
+                                onClic = { clic(n) },
+                                onClicLong = { if (n.id !in selection) selection.add(n.id) },
+                                avancement = remember(n.id, versionHistorique) { Historique.avancement(contexte, n) },
+                                termine = remember(n.id, versionHistorique) { Historique.estVu(contexte, n.id) }
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
+                        items(elements, key = { it.id }) { n ->
+                            LigneNoeud(
+                                noeud = n,
+                                detail = detail(n),
+                                modeSelection = modeSelection,
+                                selectionne = n.id in selection,
+                                onClic = { clic(n) },
+                                onClicLong = { if (n.id !in selection) selection.add(n.id) },
+                                avancement = remember(n.id, versionHistorique) { Historique.avancement(contexte, n) },
+                                termine = remember(n.id, versionHistorique) { Historique.estVu(contexte, n.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -367,18 +453,46 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
     }
 
     if (confirmerSuppression) {
+        if (estCorbeille) {
+            DialogueConfirmation(
+                titre = "Supprimer définitivement",
+                texte = "Effacer définitivement ${selection.size} élément(s) et tout leur contenu ? Cette action est irréversible.",
+                bouton = "Supprimer",
+                onConfirmer = {
+                    confirmerSuppression = false
+                    val ids = selection.toList()
+                    selection.clear()
+                    executer({ Coffre.supprimer(ids) }, "Suppression définitive effectuée")
+                },
+                onAnnuler = { confirmerSuppression = false }
+            )
+        } else {
+            DialogueConfirmation(
+                titre = "Mettre à la corbeille",
+                texte = "Mettre ${selection.size} élément(s) à la corbeille ? Ils restent récupérables pendant 30 jours " +
+                    "(Corbeille, en bas de l'accueil), puis sont effacés définitivement.",
+                bouton = "Mettre à la corbeille",
+                onConfirmer = {
+                    confirmerSuppression = false
+                    val ids = selection.toList()
+                    selection.clear()
+                    executer({ Coffre.mettreALaCorbeille(ids) }, "Mis à la corbeille")
+                },
+                onAnnuler = { confirmerSuppression = false }
+            )
+        }
+    }
+
+    if (confirmerVider) {
         DialogueConfirmation(
-            titre = "Supprimer du coffre",
-            texte = "Supprimer définitivement ${selection.size} élément(s) et tout leur contenu ? " +
-                "Cette action est irréversible. Pour les garder, utilisez plutôt Exporter.",
-            bouton = "Supprimer",
+            titre = "Vider la corbeille",
+            texte = "Effacer définitivement les ${elements.size} élément(s) de la corbeille ? Cette action est irréversible.",
+            bouton = "Vider",
             onConfirmer = {
-                confirmerSuppression = false
-                val ids = selection.toList()
-                selection.clear()
-                executer({ Coffre.supprimer(ids) }, "Suppression effectuée")
+                confirmerVider = false
+                executer({ Coffre.viderCorbeille() }, "Corbeille vidée")
             },
-            onAnnuler = { confirmerSuppression = false }
+            onAnnuler = { confirmerVider = false }
         )
     }
 

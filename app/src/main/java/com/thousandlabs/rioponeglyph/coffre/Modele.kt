@@ -29,7 +29,11 @@ data class Noeud(
     /** Clé de continuité fournie par Will of D (série ou chapitre) ; vide pour un import manuel. */
     val cle: String = "",
     /** Numéro de chapitre ou d'épisode (-1 si inconnu), utilisé pour l'ordre et la suite. */
-    val numero: Double = -1.0
+    val numero: Double = -1.0,
+    /** Date de mise à la corbeille (0 si l'élément n'y est pas). */
+    val supprimeLe: Long = 0L,
+    /** Dossier d'origine, pour la restauration depuis la corbeille. */
+    val parentOrigine: String? = null
 ) {
     val estDossier: Boolean get() = type == TypeNoeud.DOSSIER
     val nomComplet: String get() = if (extension.isEmpty()) nom else "$nom.$extension"
@@ -57,6 +61,8 @@ data class Noeud(
         put("systeme", systeme)
         put("cle", cle)
         put("numero", numero)
+        put("supprime_le", supprimeLe)
+        put("parent_origine", parentOrigine ?: JSONObject.NULL)
         put("pages", JSONArray().apply {
             pages.forEach { p ->
                 put(JSONObject().apply {
@@ -92,7 +98,10 @@ data class Noeud(
                 sens = o.optString("sens"),
                 systeme = o.optBoolean("systeme"),
                 cle = o.optString("cle"),
-                numero = o.optDouble("numero", -1.0).takeUnless { it.isNaN() } ?: -1.0
+                numero = o.optDouble("numero", -1.0).takeUnless { it.isNaN() } ?: -1.0,
+                supprimeLe = o.optLong("supprime_le"),
+                parentOrigine = if (!o.has("parent_origine") || o.isNull("parent_origine")) null
+                else o.optString("parent_origine").ifEmpty { null }
             )
         }
     }

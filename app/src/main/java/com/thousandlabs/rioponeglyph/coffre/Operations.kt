@@ -1,6 +1,8 @@
 package com.thousandlabs.rioponeglyph.coffre
 
+import android.content.Context
 import android.net.Uri
+import com.thousandlabs.rioponeglyph.service.ServiceOperations
 import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,9 +37,17 @@ object Operations {
 
     val enCours: Boolean get() = _etat.value?.termine == false
 
+    private var appli: Context? = null
+
+    /** Appelé au lancement de l'application : permet de démarrer le service de suivi en arrière-plan. */
+    fun init(context: Context) {
+        appli = context.applicationContext
+    }
+
     fun lancer(titre: String, travail: suspend (Suivi) -> EtatOperation): Boolean {
         if (enCours) return false
         _etat.value = EtatOperation(titre, detail = "Préparation…")
+        appli?.let { ServiceOperations.demarrer(it) }
         portee.launch {
             val fin = try {
                 travail(Suivi(titre))
