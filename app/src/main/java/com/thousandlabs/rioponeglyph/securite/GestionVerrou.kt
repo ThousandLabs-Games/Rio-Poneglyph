@@ -1,6 +1,8 @@
 package com.thousandlabs.rioponeglyph.securite
 
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -25,7 +27,8 @@ sealed interface ResultatVerification {
  */
 class GestionVerrou(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences("verrou", Context.MODE_PRIVATE)
+    private val appli = context.applicationContext
+    private val prefs = appli.getSharedPreferences("verrou", Context.MODE_PRIVATE)
 
     val estConfigure: Boolean
         get() = prefs.contains(K_EMPREINTE_CODE)
@@ -50,23 +53,40 @@ class GestionVerrou(context: Context) {
             .putString(K_EMPREINTE_CODE, encoder(empreinte))
             .putInt(K_ITERATIONS, ITERATIONS)
             .putInt(K_ECHECS, 0)
-            .putLong(K_FIN_BLOCAGE, 0L)
+            .putLong(K_BLOCAGE_DUREE, 0L)
+            .remove(K_FIN_BLOCAGE)
             .commit()
     }
 
+    /**
+     * Temps de blocage restant. Le décompte s'appuie sur l'horloge interne du téléphone
+     * (temps écoulé depuis le démarrage), que l'utilisateur ne peut pas modifier :
+     * avancer la date ou l'heure dans les réglages ne raccourcit plus le blocage.
+     * Après un redémarrage, le blocage en cours repart pour sa durée complète.
+     */
     @Synchronized
     fun resteBlocageMs(): Long {
-        val fin = prefs.getLong(K_FIN_BLOCAGE, 0L)
-        val maintenant = System.currentTimeMillis()
-        if (fin <= maintenant) return 0L
-        val reste = fin - maintenant
-        // Protection contre un changement de l'horloge du téléphone.
-        if (reste > DUREES_BLOCAGE.last()) {
-            prefs.edit().putLong(K_FIN_BLOCAGE, maintenant + DUREES_BLOCAGE.last()).commit()
-            return DUREES_BLOCAGE.last()
+        val duree = prefs.getLong(K_BLOCAGE_DUREE, 0L)
+        if (duree <= 0L) return 0L
+        val maintenant = SystemClock.elapsedRealtime()
+        val debut = prefs.getLong(K_BLOCAGE_DEBUT, 0L)
+        val demarrage = numeroDemarrage()
+        val redemarre = maintenant < debut ||
+            (demarrage >= 0 && demarrage != prefs.getInt(K_BLOCAGE_DEMARRAGE, demarrage))
+        if (redemarre) {
+            prefs.edit().putLong(K_BLOCAGE_DEBUT, maintenant).putInt(K_BLOCAGE_DEMARRAGE, demarrage).commit()
+            return duree
+        }
+        val reste = debut + duree - maintenant
+        if (reste <= 0L) {
+            prefs.edit().putLong(K_BLOCAGE_DUREE, 0L).commit()
+            return 0L
         }
         return reste
     }
+
+    private fun numeroDemarrage(): Int =
+        runCatching { Settings.Global.getInt(appli.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
 
     @Synchronized
     fun verifier(secret: String): ResultatVerification {
@@ -83,19 +103,21 @@ class GestionVerrou(context: Context) {
         }
 
         val echecs = prefs.getInt(K_ECHECS, 0) + 1
-        val maintenant = System.currentTimeMillis()
-        val fin = if (echecs >= SEUIL) {
-            maintenant + DUREES_BLOCAGE[minOf(echecs - SEUIL, DUREES_BLOCAGE.lastIndex)]
-        } else 0L
-        prefs.edit().putInt(K_ECHECS, echecs).putLong(K_FIN_BLOCAGE, fin).commit()
+        val duree = if (echecs >= SEUIL) DUREES_BLOCAGE[minOf(echecs - SEUIL, DUREES_BLOCAGE.lastIndex)] else 0L
+        prefs.edit()
+            .putInt(K_ECHECS, echecs)
+            .putLong(K_BLOCAGE_DUREE, duree)
+            .putLong(K_BLOCAGE_DEBUT, SystemClock.elapsedRealtime())
+            .putInt(K_BLOCAGE_DEMARRAGE, numeroDemarrage())
+            .commit()
 
-        return if (fin > 0L) ResultatVerification.Bloque(fin - maintenant)
+        return if (duree > 0L) ResultatVerification.Bloque(duree)
         else ResultatVerification.Echec(SEUIL - echecs)
     }
 
     @Synchronized
     fun reinitialiserEchecs() {
-        prefs.edit().putInt(K_ECHECS, 0).putLong(K_FIN_BLOCAGE, 0L).commit()
+        prefs.edit().putInt(K_ECHECS, 0).putLong(K_BLOCAGE_DUREE, 0L).remove(K_FIN_BLOCAGE).commit()
     }
 
     private fun deriver(secret: String, sel: ByteArray, iterations: Int): ByteArray {
@@ -123,7 +145,11 @@ class GestionVerrou(context: Context) {
         private const val K_EMPREINTE_CODE = "empreinte_code"
         private const val K_ITERATIONS = "iterations"
         private const val K_ECHECS = "echecs"
+        /** Ancienne clé (horloge modifiable), effacée au premier passage. */
         private const val K_FIN_BLOCAGE = "fin_blocage"
+        private const val K_BLOCAGE_DUREE = "blocage_duree"
+        private const val K_BLOCAGE_DEBUT = "blocage_debut"
+        private const val K_BLOCAGE_DEMARRAGE = "blocage_demarrage"
         private const val K_BIOMETRIE = "biometrie"
     }
 }

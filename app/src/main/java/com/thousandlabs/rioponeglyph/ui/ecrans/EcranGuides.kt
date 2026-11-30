@@ -79,6 +79,7 @@ private val GUIDE = listOf(
             "Cochez ce que vous voulez récupérer, puis appuyez sur Récupérer. Chaque élément est chiffré et vérifié dans le coffre.",
             "Les vidéos vont dans Videos et les chapitres dans Pages, rangés dans un dossier par série. Ce dossier est retrouvé même si vous l'avez renommé ou déplacé.",
             "Une suite d'un chapitre déjà présent (page 2, partie suivante) est ajoutée au même chapitre, sans doublon.",
+            "Avant chaque récupération, Rio Poneglyph vérifie que Will of D porte la signature officielle de Thousand Labs Games.",
             "Une fois récupéré, l'élément disparaît de Will of D. L'échange se fait uniquement sur le téléphone, jamais par Internet, et Rio Poneglyph n'envoie rien vers Will of D."
         )
     ),
@@ -154,8 +155,12 @@ private val GUIDE = listOf(
         Icons.Outlined.Lock, "Sécurité et verrouillage",
         listOf(
             "Par défaut, l'application se verrouille dès qu'elle passe en arrière-plan. L'icône de cadenas la verrouille immédiatement.",
-            "Après 5 tentatives échouées, l'accès est bloqué temporairement, de plus en plus longtemps.",
+            "Quand l'écran s'éteint, le coffre se verrouille immédiatement.",
+            "Pendant un choix de fichiers, le coffre reste ouvert 5 minutes au plus en arrière-plan ; au-delà, le code est redemandé.",
+            "Après 5 tentatives échouées, l'accès est bloqué temporairement, de plus en plus longtemps. Changer l'heure du téléphone ne raccourcit pas le blocage.",
             "Pour changer de code, de schéma ou de mot de passe : Réglages, puis Méthode de déverrouillage.",
+            "Désactiver le verrouillage, allonger son délai ou désactiver la confidentialité demande votre code.",
+            "L'empreinte n'est acceptée que si le capteur est de classe forte ; le déverrouillage par photo du visage est refusé.",
             "Les captures d'écran sont bloquées et l'aperçu est masqué dans les applications récentes."
         )
     ),
@@ -176,6 +181,19 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.2.1",
+        listOf(
+            "Blocage après 5 échecs renforcé : il ne peut plus être raccourci en avançant la date ou l'heure du téléphone. Après un redémarrage, le blocage en cours repart pour sa durée complète.",
+            "Écran éteint : le coffre se verrouille immédiatement, même pendant un choix de fichiers ou avec un délai de verrouillage.",
+            "Choix de fichiers ou de dossier : le coffre ne reste plus ouvert indéfiniment en arrière-plan ; au-delà de 5 minutes, le code est redemandé.",
+            "Désactiver le verrouillage en arrière-plan, allonger son délai ou désactiver la confidentialité demande maintenant votre code.",
+            "Empreinte : seule la biométrie de classe forte est acceptée ; le déverrouillage par photo du visage est refusé.",
+            "Will of D : la signature officielle de Will of D est vérifiée avant toute récupération. Une application qui imiterait son nom est refusée.",
+            "Importation : une source qui envoie plus que sa taille annoncée, ou qui remplirait le téléphone, est arrêtée à temps. Miniatures protégées contre les images piégées.",
+            "Les miniatures et pages déchiffrées sont effacées de la mémoire à chaque verrouillage."
+        )
+    ),
     Version(
         "1.2.0",
         listOf(

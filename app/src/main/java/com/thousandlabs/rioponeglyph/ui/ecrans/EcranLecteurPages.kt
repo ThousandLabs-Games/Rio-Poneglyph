@@ -86,6 +86,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.thousandlabs.rioponeglyph.Reglages
+import com.thousandlabs.rioponeglyph.Session
 import com.thousandlabs.rioponeglyph.coffre.Coffre
 import com.thousandlabs.rioponeglyph.coffre.FormatChiffre
 import com.thousandlabs.rioponeglyph.coffre.Page
@@ -104,6 +105,11 @@ enum class ModeLecture(val libelle: String) {
 private object CachePages {
     private val cache = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 1024 / 5).toInt()) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = (value.width * value.height * 4 / 1024).coerceAtLeast(1)
+    }
+
+    init {
+        // Les pages déchiffrées sont oubliées dès le verrouillage.
+        Session.surVerrouillage { cache.evictAll() }
     }
 
     fun lire(cle: String): ImageBitmap? = cache.get(cle)

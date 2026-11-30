@@ -25,6 +25,10 @@ Le contenu du coffre est chiffré avec une clé liée à ce téléphone. Une dé
 - Noms et arborescence chiffrés (AES-GCM), enregistrés deux fois de façon atomique.
 - À l'importation, l'original n'est supprimé qu'après relecture complète et comparaison d'empreinte SHA-256.
 - Renommer ou déplacer ne touche jamais au contenu chiffré.
+- Blocage temporaire après 5 échecs, insensible aux changements de date ou d'heure du téléphone.
+- Verrouillage immédiat à l'extinction de l'écran ; code exigé pour réduire la protection dans les réglages.
+- Empreinte acceptée uniquement en biométrie de classe forte.
+- Échange avec Will of D vérifié par signature (pas seulement par nom d'application).
 
 Format des chapitres et échange avec Will of D : voir [FORMAT_PAGES.md](FORMAT_PAGES.md).
 
@@ -45,6 +49,7 @@ Will of D : https://github.com/ThousandLabs-Games/Will-of-D
 | Guide « Comment faire » et Nouveautés intégrés | Version 1.0 |
 | Icône plein cadre et animation d'ouverture tirée de la même pierre | Version 1.1.1 |
 | Réglages : style et durée d'animation, verrouillage en arrière-plan avec délai, confidentialité et fonctions des lecteurs activables | Version 1.2 |
+| Renforcement de la sécurité après test d'intrusion | Version 1.2.1 |
 
 ## Confidentialité
 

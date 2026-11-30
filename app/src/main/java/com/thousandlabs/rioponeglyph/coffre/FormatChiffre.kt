@@ -65,8 +65,18 @@ object FormatChiffre {
         return lireNonce(entete)
     }
 
-    /** Chiffre [entree] dans [temporaire] (forcé sur le disque). Renvoie taille et empreinte du contenu clair. */
-    fun chiffrerVersFichier(cle: ByteArray, entree: InputStream, temporaire: File, progression: (Long) -> Unit): Resultat {
+    /**
+     * Chiffre [entree] dans [temporaire] (forcé sur le disque). Renvoie taille et empreinte du contenu clair.
+     * [controle] est appelé régulièrement avec le nombre d'octets déjà écrits : il interrompt l'opération
+     * (exception) si la source dépasse sa taille annoncée ou si le stockage devient trop plein.
+     */
+    fun chiffrerVersFichier(
+        cle: ByteArray,
+        entree: InputStream,
+        temporaire: File,
+        controle: (Long) -> Unit = {},
+        progression: (Long) -> Unit
+    ): Resultat {
         val nonce = ByteArray(16).also { alea.nextBytes(it) }
         val sha = MessageDigest.getInstance("SHA-256")
         val c = chiffreur(cle, nonce, 0, Cipher.ENCRYPT_MODE)
@@ -84,6 +94,7 @@ object FormatChiffre {
                 val m = c.update(tampon, 0, n, sortie, 0)
                 flux.write(sortie, 0, m)
                 total += n
+                controle(total)
                 progression(total)
             }
             val fin = c.doFinal()

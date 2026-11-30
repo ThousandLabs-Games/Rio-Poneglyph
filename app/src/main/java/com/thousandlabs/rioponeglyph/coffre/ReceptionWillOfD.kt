@@ -1,6 +1,7 @@
 package com.thousandlabs.rioponeglyph.coffre
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -55,9 +56,23 @@ object ReceptionWillOfD {
     fun installee(context: Context): Boolean =
         runCatching { context.packageManager.getPackageInfo(PAQUET, 0) }.isSuccess
 
+    /**
+     * Vérifie, avant toute lecture, que le fournisseur appartient bien à Will of D
+     * et que Will of D porte la même signature que Rio Poneglyph.
+     * Un nom de paquet ou d'autorité peut être imité par une autre application : seule la signature fait foi.
+     */
+    fun authentique(context: Context): Boolean {
+        val pm = context.packageManager
+        val fournisseur = runCatching { pm.resolveContentProvider(AUTORITE, 0) }.getOrNull() ?: return false
+        if (fournisseur.packageName != PAQUET) return false
+        return runCatching { pm.checkSignatures(context.packageName, PAQUET) == PackageManager.SIGNATURE_MATCH }
+            .getOrDefault(false)
+    }
+
     /** Liste les éléments terminés et prêts à être récupérés. */
     fun lister(context: Context): Etat {
         if (!installee(context)) return Etat.NonInstallee
+        if (!authentique(context)) return Etat.SignatureDifferente
         return try {
             val curseur = context.contentResolver.query(uriElements(), null, null, null, null)
                 ?: return Etat.Erreur("Will of D ne répond pas. Ouvrez Will of D une fois, puis réessayez.")
@@ -95,6 +110,12 @@ object ReceptionWillOfD {
     /** Récupère les éléments choisis, dans l'ordre de lecture (numéro, puis partie). */
     fun recuperer(context: Context, depots: List<Depot>): Boolean =
         Operations.lancer("Récupération depuis Will of D") { suivi ->
+            if (!authentique(context)) {
+                return@lancer EtatOperation(
+                    "Récupération depuis Will of D",
+                    bilan = "Récupération refusée : Will of D ne porte pas la signature officielle de Thousand Labs Games."
+                )
+            }
             val ordonnes = depots.sortedWith(
                 compareBy<Depot>({ it.cleSerie }, { if (it.numero < 0) Double.MAX_VALUE else it.numero }, { it.partie }, { it.ajoute })
             )
@@ -193,7 +214,7 @@ object ReceptionWillOfD {
                 val objet = Importation.chiffrerSource(
                     context, Importation.Source(uriFichier(d.id, f.nom), f.nom, f.taille, f.mime), crees
                 ) { _, _ -> }
-                Page(objet.id, f.nom, objet.taille, objet.empreinte)
+                Page(objet.id, nomPagePropre(f.nom, i), objet.taille, objet.empreinte)
             }
 
             // Suite d'un chapitre déjà présent (page 2, partie suivante…) : fusion dans le même chapitre.
@@ -226,6 +247,11 @@ object ReceptionWillOfD {
     }
 
     // ------------------------------------------------------------------ Outils
+
+    /** Nom de page sans séparateur de chemin ni caractère de contrôle (il sert de nom de fichier à l'exportation). */
+    private fun nomPagePropre(nom: String, index: Int): String =
+        runCatching { Coffre.nettoyerNom(nom).replace("..", "_") }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: "page-${index + 1}"
 
     private fun listerFichiers(context: Context, id: String): List<FichierDepot> {
         val c = context.contentResolver.query(uriFichiers(id), null, null, null, null)

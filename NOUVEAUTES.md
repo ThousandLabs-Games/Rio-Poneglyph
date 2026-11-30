@@ -1,3 +1,20 @@
+## Rio Poneglyph 1.2.1
+
+Renforcement de la sécurité, à la suite d'un test d'intrusion complet.
+
+- Blocage après 5 échecs renforcé : il ne peut plus être raccourci en avançant la date ou l'heure du téléphone. Après un redémarrage, le blocage en cours repart pour sa durée complète.
+- Écran éteint : le coffre se verrouille immédiatement, même pendant un choix de fichiers ou avec un délai de verrouillage.
+- Choix de fichiers ou de dossier : le coffre ne reste plus ouvert indéfiniment en arrière-plan ; au-delà de 5 minutes, le code est redemandé.
+- Désactiver le verrouillage en arrière-plan, allonger son délai ou désactiver la confidentialité demande maintenant votre code.
+- Empreinte : seule la biométrie de classe forte est acceptée ; le déverrouillage par photo du visage est refusé.
+- Will of D : la signature officielle de Will of D est vérifiée avant toute récupération. Une application qui imiterait son nom est refusée.
+- Importation : une source qui envoie plus que sa taille annoncée, ou qui remplirait le téléphone, est arrêtée à temps. Miniatures protégées contre les images piégées.
+- Les miniatures et pages déchiffrées sont effacées de la mémoire à chaque verrouillage.
+
+Dépôt officiel : https://github.com/ThousandLabs-Games/Rio-Poneglyph
+
+---
+
 ## Rio Poneglyph 1.2.0
 
 Tout se règle depuis Réglages et outils.

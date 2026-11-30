@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thousandlabs.rioponeglyph.coffre.Coffre
 import com.thousandlabs.rioponeglyph.coffre.FormatChiffre
+import com.thousandlabs.rioponeglyph.Session
 import com.thousandlabs.rioponeglyph.coffre.Noeud
 import com.thousandlabs.rioponeglyph.coffre.TypeNoeud
 import com.thousandlabs.rioponeglyph.util.Formats
@@ -51,6 +52,11 @@ import kotlinx.coroutines.withContext
 /** Miniatures déchiffrées, gardées uniquement en mémoire. */
 object CacheMiniatures {
     private val cache = LruCache<String, ImageBitmap>(250)
+
+    init {
+        // Aucune miniature déchiffrée ne reste en mémoire une fois le coffre verrouillé.
+        Session.surVerrouillage { vider() }
+    }
 
     fun lire(id: String?): ImageBitmap? = id?.let { cache.get(it) }
 

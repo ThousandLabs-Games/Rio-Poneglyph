@@ -9,7 +9,11 @@ import androidx.fragment.app.FragmentActivity
 
 object Biometrie {
 
-    private const val AUTORISES = BiometricManager.Authenticators.BIOMETRIC_WEAK
+    /**
+     * Uniquement la biométrie de classe forte (empreinte, ou visage en 3D certifié).
+     * Le déverrouillage par photo du visage, qu'une simple photo peut tromper sur certains téléphones, est refusé.
+     */
+    private const val AUTORISES = BiometricManager.Authenticators.BIOMETRIC_STRONG
 
     fun disponible(context: Context): Boolean =
         BiometricManager.from(context).canAuthenticate(AUTORISES) == BiometricManager.BIOMETRIC_SUCCESS
