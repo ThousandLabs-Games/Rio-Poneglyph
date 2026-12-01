@@ -200,7 +200,7 @@ fun EcranAccueil(onPlus: () -> Unit, onVerrouiller: () -> Unit, onOuvrir: (Noeud
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    if (aReprendre.isNotEmpty()) {
+                    if (Reglages.rubriqueReprendre && aReprendre.isNotEmpty()) {
                         item {
                             Text(
                                 "Reprendre",

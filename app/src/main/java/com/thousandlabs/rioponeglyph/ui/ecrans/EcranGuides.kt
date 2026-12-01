@@ -189,7 +189,7 @@ private val GUIDE = listOf(
             "Sécurité : activez ou désactivez le verrouillage en arrière-plan, choisissez son délai (immédiat, 30 secondes, 1 minute ou 5 minutes) et la confidentialité (captures d'écran).",
             "Ouverture : activez ou désactivez l'animation, choisissez son style (vague de lumière ou symboles un par un) et sa durée, puis touchez « Revoir l'animation » pour un aperçu.",
             "Pendant l'animation d'ouverture, un appui sur l'écran la passe.",
-            "Lecteurs : épisode suivant automatique, reprise des vidéos, gestes de luminosité et de volume, bouton « Chapitre suivant », lecture continue des chapitres.",
+            "Lecteurs : épisode suivant automatique, reprise des vidéos, rubrique « Reprendre » sur l'accueil (affichée ou masquée), gestes de luminosité et de volume, bouton « Chapitre suivant », lecture continue des chapitres.",
             "Importation : affichez ou masquez l'option « Depuis Will of D ».",
             "Le blocage temporaire après 5 échecs reste toujours actif pour protéger le coffre."
         )
@@ -199,6 +199,12 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.6.1",
+        listOf(
+            "Nouveau réglage dans Plus › Lecteurs : « Rubrique « Reprendre » sur l'accueil ». Désactivé, l'accueil n'affiche plus les vidéos et chapitres en cours ; la reprise de lecture continue de fonctionner."
+        )
+    ),
     Version(
         "1.6.0",
         listOf(

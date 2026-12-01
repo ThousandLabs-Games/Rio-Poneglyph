@@ -280,6 +280,12 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Reglages.repriseVideo, Reglages::changerRepriseVideo
             )
             LigneInterrupteur(
+                Icons.Outlined.History, "Rubrique « Reprendre » sur l'accueil",
+                if (Reglages.rubriqueReprendre) "Affiche les vidéos et chapitres en cours à l'ouverture du coffre"
+                else "Masquée : l'accueil n'affiche plus ce que vous avez regardé ou lu",
+                Reglages.rubriqueReprendre, Reglages::changerRubriqueReprendre
+            )
+            LigneInterrupteur(
                 Icons.Outlined.Swipe, "Gestes du lecteur vidéo",
                 "Glisser à gauche pour la luminosité, à droite pour le volume",
                 Reglages.gestesVideo, Reglages::changerGestesVideo

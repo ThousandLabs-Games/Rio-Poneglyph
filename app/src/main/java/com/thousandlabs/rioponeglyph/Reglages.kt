@@ -50,6 +50,7 @@ object Reglages {
         webtoonContinu = prefs.getBoolean(K_WEBTOON, true)
         netteteRenforcee = prefs.getBoolean(K_NETTETE, true)
         ameliorationVideo = prefs.getBoolean(K_AMELIORATION, true)
+        rubriqueReprendre = prefs.getBoolean(K_REPRENDRE, true)
     }
 
     var animationOuverture by mutableStateOf(true)
@@ -105,6 +106,11 @@ object Reglages {
         private set
     fun changerAmeliorationVideo(v: Boolean) { ameliorationVideo = v; ecrire(K_AMELIORATION, v) }
 
+    /** Accueil : rubrique « Reprendre » (vidéos et chapitres en cours). */
+    var rubriqueReprendre by mutableStateOf(true)
+        private set
+    fun changerRubriqueReprendre(v: Boolean) { rubriqueReprendre = v; ecrire(K_REPRENDRE, v) }
+
     private fun ecrire(cle: String, v: Boolean) = prefs.edit().putBoolean(cle, v).apply()
     private fun ecrire(cle: String, v: String) = prefs.edit().putString(cle, v).apply()
 
@@ -126,4 +132,5 @@ object Reglages {
     private const val K_WEBTOON = "webtoon_continu"
     private const val K_NETTETE = "lecture_nettete"
     private const val K_AMELIORATION = "video_amelioration"
+    private const val K_REPRENDRE = "rubrique_reprendre"
 }
