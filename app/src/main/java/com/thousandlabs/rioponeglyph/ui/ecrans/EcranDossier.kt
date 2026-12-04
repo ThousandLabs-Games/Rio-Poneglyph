@@ -2,6 +2,11 @@ package com.thousandlabs.rioponeglyph.ui.ecrans
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import com.thousandlabs.rioponeglyph.Reglages
+import com.thousandlabs.rioponeglyph.coffre.EnvoiWillOfD
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +143,19 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
     var choixSortie by remember { mutableStateOf(false) }
     var idsExport by remember { mutableStateOf(emptyList<String>()) }
     var retirerExport by remember { mutableStateOf(false) }
+    // Retéléchargement avec Will of D : demandes préparées, en attente de confirmation.
+    var envoi by remember { mutableStateOf<List<EnvoiWillOfD.Demande>?>(null) }
+    var preparationEnvoi by remember { mutableStateOf(false) }
+    val envoyerWillOfD = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) {
+            selection.clear()
+        } else {
+            portee.launch { messages.showSnackbar("Will of D n'a pas accepté la demande. Mettez Will of D à jour (version 1.8.0 ou plus).") }
+        }
+    }
+    val eligiblesEnvoi = remember(version, selection.toList()) {
+        if (selection.isEmpty()) 0 else EnvoiWillOfD.eligibles(selection.toList()).size
+    }
 
     // Retire de la sélection ce qui n'existe plus.
     LaunchedEffect(version) { selection.retainAll { Coffre.noeud(it) != null } }
@@ -294,6 +312,26 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
             )
         },
         floatingActionButton = {
+            if (modeSelection && !estCorbeille && Reglages.retelechargement && eligiblesEnvoi > 0) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        if (preparationEnvoi) return@ExtendedFloatingActionButton
+                        if (!EnvoiWillOfD.disponible(contexte)) {
+                            signaler("Will of D n'est pas installée, ou ne porte pas la signature officielle de Thousand Labs.")
+                            return@ExtendedFloatingActionButton
+                        }
+                        preparationEnvoi = true
+                        val ids = selection.toList()
+                        portee.launch {
+                            val l = withContext(Dispatchers.IO) { runCatching { EnvoiWillOfD.preparer(ids) }.getOrDefault(emptyList()) }
+                            preparationEnvoi = false
+                            if (l.isEmpty()) signaler("Choisissez des vidéos ou des chapitres.") else envoi = l
+                        }
+                    },
+                    icon = { Icon(Icons.Outlined.TravelExplore, contentDescription = null) },
+                    text = { Text(if (preparationEnvoi) "Lecture des informations…" else "Retélécharger ($eligiblesEnvoi)") }
+                )
+            }
             if (!modeSelection && !estCorbeille) {
                 Box {
                     ExtendedFloatingActionButton(
@@ -523,6 +561,63 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                     try { choixExport.launch(null) } catch (e: Exception) { Session.reprendreVerrouAuto() }
                 }) { Text("Copier") }
             }
+        )
+    }
+
+    envoi?.let { liste ->
+        val recherches = remember(liste) { mutableStateListOf(*liste.map { it.recherche }.toTypedArray()) }
+        AlertDialog(
+            onDismissRequest = { envoi = null },
+            title = { Text("Retélécharger avec Will of D") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        "Will of D ouvre un onglet par élément. Relancez le téléchargement dans la qualité voulue : " +
+                            "la nouvelle version remplace l'ancienne ici (l'ancienne part à la corbeille). Seules les adresses " +
+                            "et les recherches ci-dessous sont transmises, aucun fichier du coffre.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    liste.forEachIndexed { i, d ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(d.noeud.nom, style = MaterialTheme.typography.titleSmall)
+                            if (d.source.isNotBlank()) {
+                                Text(
+                                    "Page d'origine : " + (runCatching { Uri.parse(d.source).host }.getOrNull() ?: d.source),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                OutlinedTextField(
+                                    value = recherches[i],
+                                    onValueChange = { recherches[i] = it.take(200) },
+                                    label = { Text("Recherche") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                d.indices.forEach { indice ->
+                                    Text(indice, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val l = liste
+                    envoi = null
+                    try {
+                        envoyerWillOfD.launch(EnvoiWillOfD.intent(l, recherches.toList()))
+                    } catch (e: Exception) {
+                        signaler("Will of D n'a pas pu être ouverte. Mettez Will of D à jour (version 1.8.0 ou plus).")
+                    }
+                }) { Text("Ouvrir dans Will of D") }
+            },
+            dismissButton = { TextButton(onClick = { envoi = null }) { Text("Annuler") } }
         )
     }
 }

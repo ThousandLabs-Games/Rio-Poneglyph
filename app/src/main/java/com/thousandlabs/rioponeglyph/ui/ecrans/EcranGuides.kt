@@ -82,7 +82,10 @@ private val GUIDE = listOf(
             "Les vidéos arrivent directement dans ce dossier, comme des vidéos. Les chapitres d'une même série y sont regroupés dans un dossier de série, retrouvé même si vous l'avez renommé ou déplacé.",
             "Une suite d'un chapitre déjà présent (page 2, partie suivante) est ajoutée au même chapitre, sans doublon.",
             "Avant chaque récupération, Rio Poneglyph vérifie que Will of D porte la signature officielle de Thousand Labs Games.",
-            "Une fois récupéré, l'élément disparaît de Will of D. L'échange se fait uniquement sur le téléphone, jamais par Internet, et Rio Poneglyph n'envoie rien vers Will of D."
+            "Une fois récupéré, l'élément disparaît de Will of D. L'échange se fait uniquement sur le téléphone, jamais par Internet.",
+            "Retélécharger (qualité trop faible, par exemple) : appui long pour sélectionner des vidéos ou des chapitres, puis bouton « Retélécharger ». Vérifiez ou corrigez la recherche proposée, puis « Ouvrir dans Will of D ».",
+            "Will of D ouvre un onglet par élément : la page d'origine si elle est connue, sinon une recherche construite avec les informations de la vidéo. Relancez le téléchargement dans la qualité voulue.",
+            "À la récupération, la nouvelle version prend la place de l'ancienne, qui part à la corbeille. Seules des adresses et des recherches sont envoyées à Will of D, jamais un fichier du coffre."
         )
     ),
     Rubrique(
@@ -111,13 +114,14 @@ private val GUIDE = listOf(
         listOf(
             "Touchez une vidéo : elle se lit directement depuis le coffre, sans copie en clair sur le téléphone.",
             "La lecture reprend automatiquement là où vous vous étiez arrêté. Les vidéos en cours apparaissent dans « Reprendre » sur l'accueil.",
-            "L'écran se met en paysage ou en portrait selon la vidéo. Le bouton de rotation en haut force l'autre sens.",
+            "La lecture démarre toujours en vertical. Le bouton de rotation en haut passe en horizontal, puis revient en vertical.",
             "Le cadenas en haut verrouille l'écran tactile : les appuis sont ignorés. Touchez l'écran puis le cadenas ouvert pour déverrouiller.",
             "Le bouton Audio et sous-titres (si la vidéo en contient) permet de choisir la langue ou d'afficher les sous-titres.",
             "Le bouton baguette magique, en haut, améliore l'image (contours affinés, léger contraste), surtout pour les vidéos en basse définition. Touchez-le de nouveau pour revenir à l'image d'origine.",
             "Touchez l'écran pour afficher les commandes. Faites glisser la barre pour aller à un moment précis.",
             "Double appui à gauche ou à droite : recul ou avance de 10 secondes.",
-            "Glissement vertical à gauche : luminosité. Glissement vertical à droite : volume.",
+            "Glissement vertical à gauche : luminosité. Glissement vertical à droite : volume. Une barre de niveau s'affiche : bleue sur la part réglée, blanche sur le reste.",
+            "Chaque geste se désactive séparément dans Plus (« Luminosité au doigt », « Volume au doigt »).",
             "Le bouton Vitesse permet de lire de 0,5x à 2x. La vitesse choisie est gardée pour les vidéos suivantes.",
             "À la fin d'une vidéo, l'épisode suivant du même dossier se lance après 5 secondes. Touchez Annuler pour rester."
         )
@@ -189,8 +193,8 @@ private val GUIDE = listOf(
             "Sécurité : activez ou désactivez le verrouillage en arrière-plan, choisissez son délai (immédiat, 30 secondes, 1 minute ou 5 minutes) et la confidentialité (captures d'écran).",
             "Ouverture : activez ou désactivez l'animation, choisissez son style (vague de lumière ou symboles un par un) et sa durée, puis touchez « Revoir l'animation » pour un aperçu.",
             "Pendant l'animation d'ouverture, un appui sur l'écran la passe.",
-            "Lecteurs : épisode suivant automatique, reprise des vidéos, rubrique « Reprendre » sur l'accueil (affichée ou masquée), gestes de luminosité et de volume, bouton « Chapitre suivant », lecture continue des chapitres.",
-            "Importation : affichez ou masquez l'option « Depuis Will of D ».",
+            "Lecteurs : épisode suivant automatique, reprise des vidéos, rubrique « Reprendre » sur l'accueil (affichée ou masquée), luminosité au doigt et volume au doigt (séparément), bouton « Chapitre suivant », lecture continue des chapitres.",
+            "Importation : affichez ou masquez l'option « Depuis Will of D », le bouton « Retélécharger avec Will of D » et l'usage des informations de la vidéo pour la recherche.",
             "Le blocage temporaire après 5 échecs reste toujours actif pour protéger le coffre."
         )
     )
@@ -199,6 +203,18 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.7.0",
+        listOf(
+            "Vidéos : la lecture démarre toujours en vertical. Le bouton de rotation, en haut, passe en horizontal (et inversement).",
+            "Luminosité et volume au doigt : une barre de niveau apparaît pendant le glissement, bleue sur la part réglée et blanche sur le reste. Plus vous baissez, plus la part blanche grandit.",
+            "Deux réglages séparés dans Plus : « Luminosité au doigt » et « Volume au doigt », chacun activable ou désactivable.",
+            "Retélécharger avec Will of D : sélectionnez des vidéos ou des chapitres, puis « Retélécharger ». Will of D ouvre un onglet par élément, sur sa page d'origine quand elle est connue, sinon sur une recherche.",
+            "Sans page d'origine, la recherche s'appuie sur les informations intégrées à la vidéo (titre, auteur, album), sur le dossier, le numéro et la durée ; elle reste modifiable avant l'envoi. Réglage « Rechercher avec les informations de la vidéo » dans Plus.",
+            "La nouvelle version téléchargée remplace l'ancienne au même endroit ; l'ancienne part à la corbeille (récupérable 30 jours).",
+            "La page d'origine des éléments récupérés depuis Will of D est désormais mémorisée."
+        )
+    ),
     Version(
         "1.6.1",
         listOf(

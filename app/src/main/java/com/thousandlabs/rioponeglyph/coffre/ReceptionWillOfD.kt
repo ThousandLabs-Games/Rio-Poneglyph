@@ -14,7 +14,8 @@ import java.io.IOException
  * Échange local à sens unique : Rio Poneglyph lit la zone de dépôt de Will of D
  * (fournisseur protégé par une permission de signature Thousand Labs), chiffre chaque élément
  * dans le coffre, vérifie son intégrité, puis demande à Will of D de l'effacer.
- * Aucune donnée n'est jamais envoyée vers Will of D : la seule requête émise est cette demande d'effacement.
+ * Aucune donnée du coffre n'est jamais envoyée vers Will of D : la seule requête émise sur le dépôt est cette
+ * demande d'effacement (le retéléchargement, dans EnvoiWillOfD, ne transmet que des adresses et des recherches).
  */
 object ReceptionWillOfD {
 
@@ -36,7 +37,11 @@ object ReceptionWillOfD {
         val sens: String,
         val taille: Long,
         val fichiers: Int,
-        val ajoute: Long
+        val ajoute: Long,
+        /** Page d'origine (Will of D 1.8 et suivantes). */
+        val source: String = "",
+        /** Clé de l'élément du coffre que ce téléchargement remplace (retéléchargement demandé depuis Rio Poneglyph). */
+        val remplace: String = ""
     )
 
     sealed interface Etat {
@@ -93,7 +98,9 @@ object ReceptionWillOfD {
                                 sens = c.texte("sens"),
                                 taille = c.entier("taille"),
                                 fichiers = c.entier("fichiers").toInt(),
-                                ajoute = c.entier("ajoute")
+                                ajoute = c.entier("ajoute"),
+                                source = c.texte("source").takeIf { it.startsWith("https://") || it.startsWith("http://") }.orEmpty().take(4096),
+                                remplace = c.texte("remplace").take(300)
                             )
                         )
                     }
@@ -172,7 +179,9 @@ object ReceptionWillOfD {
         val crees = ArrayList<File>()
         try {
             // La vidéo va directement dans le dossier choisi : elle s'affiche comme une vidéo, pas dans un dossier à part.
-            val parent = destination
+            // Retéléchargement : la nouvelle version prend la place de l'ancienne.
+            val anciens = Coffre.aRemplacer(d.remplace, TypeNoeud.VIDEO)
+            val parent = anciens.firstOrNull()?.parent?.takeIf { Coffre.noeud(it)?.estDossier == true } ?: destination
             val (_, ext) = Importation.separer(fichier.nom)
             val total = fichier.taille.coerceAtLeast(1L).toFloat()
             val objet = Importation.chiffrerSource(
@@ -193,13 +202,16 @@ object ReceptionWillOfD {
                 }
             }.getOrNull()?.let { miniature = Importation.enregistrerMiniature(it, crees) }
 
+            // L'ancienne version part à la corbeille (récupérable 30 jours, jamais effacée directement) :
+            // la nouvelle reprend ainsi son nom.
+            if (anciens.isNotEmpty()) Coffre.mettreALaCorbeille(anciens.map { it.id })
             Coffre.ajouter(
                 listOf(
                     Noeud(
                         id = objet.id, parent = parent, nom = Coffre.nettoyerNom(d.titre), type = TypeNoeud.VIDEO,
                         extension = ext.lowercase(), mime = fichier.mime, taille = objet.taille,
                         empreinte = objet.empreinte, miniature = miniature, duree = duree,
-                        cle = d.cleElement, numero = d.numero
+                        cle = d.cleElement, numero = d.numero, source = d.source
                     )
                 )
             )
@@ -226,30 +238,32 @@ object ReceptionWillOfD {
                 Page(objet.id, nomPagePropre(f.nom, i), objet.taille, objet.empreinte)
             }
 
+            // Retéléchargement : le nouveau chapitre remplace l'ancien au même endroit (pas de fusion).
+            val anciens = Coffre.aRemplacer(d.remplace, TypeNoeud.CHAPITRE)
             // Suite d'un chapitre déjà présent (page 2, partie suivante…) : fusion dans le même chapitre.
-            val existant = Coffre.parCle(d.cleElement, TypeNoeud.CHAPITRE)
+            val existant = if (d.remplace.isNotBlank()) null else Coffre.parCle(d.cleElement, TypeNoeud.CHAPITRE)
             if (existant != null) {
                 val ignores = Coffre.completerChapitre(existant.id, pages)
                 ignores.forEach { Coffre.fichierObjet(it).delete() }
                 return
             }
 
-            val parent = if (d.serie.isNotBlank()) {
+            val parentAncien = anciens.firstOrNull()?.parent?.takeIf { Coffre.noeud(it)?.estDossier == true }
+            val parent = if (parentAncien != null) parentAncien else if (d.serie.isNotBlank()) {
                 // Les chapitres d'une même série restent regroupés, dans le dossier choisi.
                 Coffre.dossierSerie(destination, d.cleSerie.ifBlank { "serie:" + d.serie.lowercase() }, d.serie).id
             } else destination
             val miniature = runCatching {
                 Importation.decoderReduit(context.contentResolver, uriFichier(d.id, images.first().nom), 320)
             }.getOrNull()?.let { Importation.enregistrerMiniature(it, crees) }
-            Coffre.ajouter(
-                listOf(
-                    Noeud(
-                        id = Coffre.nouvelId(), parent = parent, nom = Coffre.nettoyerNom(d.titre), type = TypeNoeud.CHAPITRE,
-                        taille = pages.sumOf { it.taille }, miniature = miniature, pages = pages, sens = d.sens,
-                        cle = d.cleElement, numero = d.numero
-                    )
-                )
+            val nouveau = Noeud(
+                id = Coffre.nouvelId(), parent = parent, nom = Coffre.nettoyerNom(d.titre), type = TypeNoeud.CHAPITRE,
+                taille = pages.sumOf { it.taille }, miniature = miniature, pages = pages, sens = d.sens,
+                cle = d.cleElement, numero = d.numero, source = d.source
             )
+            // L'ancienne version part d'abord à la corbeille : le nouveau chapitre peut ainsi reprendre son nom.
+            if (anciens.isNotEmpty()) Coffre.mettreALaCorbeille(anciens.map { it.id })
+            Coffre.ajouter(listOf(nouveau))
         } catch (e: Exception) {
             crees.forEach { it.delete() }
             throw e

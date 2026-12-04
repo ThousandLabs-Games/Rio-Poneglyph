@@ -1,3 +1,13 @@
+## Rio Poneglyph 1.7.0
+
+- Vidéos : la lecture démarre toujours en vertical. Le bouton de rotation, en haut, passe en horizontal (et inversement).
+- Luminosité et volume au doigt : une barre de niveau apparaît pendant le glissement, bleue sur la part réglée et blanche sur le reste. Plus vous baissez, plus la part blanche grandit.
+- Deux réglages séparés dans Plus : « Luminosité au doigt » et « Volume au doigt », chacun activable ou désactivable.
+- Retélécharger avec Will of D : sélectionnez des vidéos ou des chapitres, puis « Retélécharger ». Will of D ouvre un onglet par élément, sur sa page d'origine quand elle est connue, sinon sur une recherche.
+- Sans page d'origine, la recherche s'appuie sur les informations intégrées à la vidéo (titre, auteur, album), sur le dossier, le numéro et la durée ; elle reste modifiable avant l'envoi. Réglage « Rechercher avec les informations de la vidéo » dans Plus.
+- La nouvelle version téléchargée remplace l'ancienne au même endroit ; l'ancienne part à la corbeille (récupérable 30 jours).
+- La page d'origine des éléments récupérés depuis Will of D est désormais mémorisée.
+
 ## Rio Poneglyph 1.6.0
 
 - Récupération depuis Will of D : choix du dossier de destination avant de récupérer, sous-dossiers compris (par exemple Videos › Animes › Saison 1), séparément pour les vidéos et pour les chapitres.

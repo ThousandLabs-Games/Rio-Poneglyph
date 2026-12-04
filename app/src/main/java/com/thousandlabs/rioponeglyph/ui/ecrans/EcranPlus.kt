@@ -37,6 +37,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ManageSearch
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.BrightnessMedium
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Business
@@ -286,9 +290,14 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Reglages.rubriqueReprendre, Reglages::changerRubriqueReprendre
             )
             LigneInterrupteur(
-                Icons.Outlined.Swipe, "Gestes du lecteur vidéo",
-                "Glisser à gauche pour la luminosité, à droite pour le volume",
-                Reglages.gestesVideo, Reglages::changerGestesVideo
+                Icons.Outlined.BrightnessMedium, "Luminosité au doigt dans le lecteur vidéo",
+                "Glisser verticalement sur la moitié gauche de l'écran, avec une barre de niveau",
+                Reglages.gesteLuminosite, Reglages::changerGesteLuminosite
+            )
+            LigneInterrupteur(
+                Icons.AutoMirrored.Outlined.VolumeUp, "Volume au doigt dans le lecteur vidéo",
+                "Glisser verticalement sur la moitié droite de l'écran, avec une barre de niveau",
+                Reglages.gesteVolume, Reglages::changerGesteVolume
             )
             LigneInterrupteur(
                 Icons.AutoMirrored.Outlined.MenuBook, "Bouton « Chapitre suivant »",
@@ -318,6 +327,17 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Icons.Outlined.MoveToInbox, "Récupération depuis Will of D",
                 "Option « Depuis Will of D » dans le menu Importer",
                 Reglages.willOfD, Reglages::changerWillOfD
+            )
+            LigneInterrupteur(
+                Icons.Outlined.TravelExplore, "Retélécharger avec Will of D",
+                "Bouton dans la sélection : Will of D rouvre la page d'origine de chaque vidéo ou chapitre, et la nouvelle version remplace l'ancienne",
+                Reglages.retelechargement, Reglages::changerRetelechargement
+            )
+            LigneInterrupteur(
+                Icons.AutoMirrored.Outlined.ManageSearch, "Rechercher avec les informations de la vidéo",
+                if (Reglages.infosVideoRecherche) "Sans page d'origine, la recherche utilise le titre, l'auteur et l'album intégrés au fichier"
+                else "Sans page d'origine, la recherche utilise seulement le nom, le dossier et le numéro",
+                Reglages.infosVideoRecherche, Reglages::changerInfosVideoRecherche
             )
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))

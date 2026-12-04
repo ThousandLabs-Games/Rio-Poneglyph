@@ -234,7 +234,21 @@ object Coffre {
     /** Premier élément portant cette clé de continuité, où qu'il ait été déplacé. */
     fun parCle(cle: String, type: TypeNoeud): Noeud? {
         if (cle.isBlank()) return null
-        return synchronized(verrou) { noeuds.values.firstOrNull { it.cle == cle && it.type == type } }
+        val liste = synchronized(verrou) { noeuds.values.filter { it.cle == cle && it.type == type } }
+        // Un élément mis à la corbeille (par exemple remplacé par un retéléchargement) n'est plus une cible.
+        return liste.firstOrNull { !estDansCorbeille(it.id) }
+    }
+
+    /**
+     * Éléments visés par un retéléchargement : même clé de continuité, ou « rio:<id> » pour un élément importé
+     * à la main (sans clé). Ceux de la corbeille sont ignorés.
+     */
+    fun aRemplacer(cle: String, type: TypeNoeud, sauf: String? = null): List<Noeud> {
+        if (cle.isBlank()) return emptyList()
+        val liste = synchronized(verrou) {
+            noeuds.values.filter { it.type == type && it.id != sauf && (it.cle == cle || "rio:" + it.id == cle) }
+        }
+        return liste.filter { !estDansCorbeille(it.id) }
     }
 
     /** Dossier d'une série (retrouvé par sa clé même s'il a été renommé ou déplacé), créé au besoin. */

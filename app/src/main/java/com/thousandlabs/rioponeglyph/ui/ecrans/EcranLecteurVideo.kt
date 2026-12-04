@@ -14,6 +14,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeDown
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.BrightnessHigh
+import androidx.compose.material.icons.outlined.BrightnessMedium
+import androidx.compose.material.icons.outlined.BrightnessLow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -178,10 +186,9 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
 
     LaunchedEffect(id) { Historique.marquerOuvert(contexte, id) }
 
-    // Orientation : celle de la vidéo (paysage ou portrait), sauf si l'utilisateur la force avec le bouton de rotation.
-    var videoPortrait by remember(id) { mutableStateOf<Boolean?>(null) }
+    // Orientation : la lecture démarre toujours en vertical ; le bouton de rotation passe en horizontal (et inversement).
     var portraitForce by remember(id) { mutableStateOf<Boolean?>(null) }
-    val portrait = portraitForce ?: videoPortrait ?: false
+    val portrait = portraitForce ?: true
     LaunchedEffect(portrait) {
         activite?.requestedOrientation =
             if (portrait) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -228,12 +235,6 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
             override fun onPlaybackStateChanged(playbackState: Int) {
                 termine = playbackState == Player.STATE_ENDED
                 if (termine) Historique.marquerVu(contexte, id, true)
-            }
-
-            override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.width > 0 && videoSize.height > 0) {
-                    videoPortrait = videoSize.height > videoSize.width * videoSize.pixelWidthHeightRatio
-                }
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -300,6 +301,15 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
             indicateur = null
         }
     }
+    // Barre de niveau (luminosité ou volume) affichée pendant le glissement, masquée peu après.
+    var niveau by remember { mutableStateOf<Pair<Int, Float>?>(null) }
+    var niveauMaj by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(niveauMaj) {
+        if (niveau != null) {
+            delay(1000)
+            niveau = null
+        }
+    }
     var glissement by remember { mutableStateOf<Float?>(null) }
     var vitesse by remember { mutableFloatStateOf(Reglages.vitesseVideo) }
     var menuVitesse by remember { mutableStateOf(false) }
@@ -359,13 +369,15 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                         onDoubleTap = { o -> sauter(if (o.x < size.width / 2f) -10_000L else 10_000L) }
                     )
                 }
-                .pointerInput(Reglages.gestesVideo) {
-                    if (!Reglages.gestesVideo) return@pointerInput
+                .pointerInput(Reglages.gesteLuminosite, Reglages.gesteVolume) {
+                    if (!Reglages.gesteLuminosite && !Reglages.gesteVolume) return@pointerInput
                     var cote = 0
                     var valeur = 0f
                     detectVerticalDragGestures(
                         onDragStart = { o ->
                             cote = if (o.x < size.width / 2f) -1 else 1
+                            // Geste désactivé dans les paramètres pour ce côté : aucun effet.
+                            if ((cote < 0 && !Reglages.gesteLuminosite) || (cote > 0 && !Reglages.gesteVolume)) cote = 0
                             valeur = if (cote < 0) {
                                 val actuelle = activite?.window?.attributes?.screenBrightness ?: -1f
                                 if (actuelle >= 0f) actuelle else runCatching {
@@ -375,24 +387,35 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                                 audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / volumeMax
                             }
                         },
-                        onDragEnd = { cote = 0 },
-                        onDragCancel = { cote = 0 },
+                        onDragEnd = { cote = 0; niveauMaj = System.nanoTime() },
+                        onDragCancel = { cote = 0; niveauMaj = System.nanoTime() },
                         onVerticalDrag = { changement, delta ->
+                            if (cote == 0) return@detectVerticalDragGestures
                             changement.consume()
                             valeur = (valeur - delta / (size.height * 0.8f)).coerceIn(0f, 1f)
                             if (cote < 0) {
                                 activite?.window?.let { f ->
                                     f.attributes = f.attributes.apply { screenBrightness = valeur.coerceAtLeast(0.01f) }
                                 }
-                                indicateur = "Luminosité ${(valeur * 100).roundToInt()} %"
+                                niveau = -1 to valeur; niveauMaj = System.nanoTime()
                             } else if (cote > 0) {
                                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, (valeur * volumeMax).roundToInt(), 0)
-                                indicateur = "Volume ${(valeur * 100).roundToInt()} %"
+                                niveau = 1 to valeur; niveauMaj = System.nanoTime()
                             }
                         }
                     )
                 }
         )
+
+        niveau?.let { (cote, v) ->
+            BarreNiveau(
+                valeur = v,
+                luminosite = cote < 0,
+                modifier = Modifier
+                    .align(if (cote < 0) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(horizontal = 28.dp)
+            )
+        }
 
         indicateur?.let {
             Text(
@@ -688,3 +711,53 @@ fun EcranLecteurVideo(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
         }
     }
 }
+
+/**
+ * Barre de niveau verticale : bleue sur la part réglée, blanche sur le reste. Plus on baisse,
+ * plus la part blanche grandit. Icône au trait et pourcentage en dessous.
+ */
+@Composable
+private fun BarreNiveau(valeur: Float, luminosite: Boolean, modifier: Modifier = Modifier) {
+    val v = valeur.coerceIn(0f, 1f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 12.dp, vertical = 14.dp)
+    ) {
+        Icon(
+            when {
+                luminosite && v < 0.34f -> Icons.Outlined.BrightnessLow
+                luminosite && v < 0.67f -> Icons.Outlined.BrightnessMedium
+                luminosite -> Icons.Outlined.BrightnessHigh
+                v == 0f -> Icons.AutoMirrored.Outlined.VolumeOff
+                v < 0.5f -> Icons.AutoMirrored.Outlined.VolumeDown
+                else -> Icons.AutoMirrored.Outlined.VolumeUp
+            },
+            contentDescription = if (luminosite) "Luminosité" else "Volume",
+            tint = Color.White,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier
+                .width(8.dp)
+                .height(150.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.White)
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .fillMaxHeight(v)
+                    .background(BLEU_NIVEAU)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("${(v * 100).roundToInt()} %", color = Color.White, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+private val BLEU_NIVEAU = Color(0xFF2F8CFF)

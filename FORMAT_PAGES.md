@@ -59,6 +59,15 @@ La version 1 reste lue telle quelle.
 - `elements/{id}/fichiers/{nom}` : lecture seule du fichier.
 - Suppression de `elements/{id}` : demandée par Rio Poneglyph uniquement après chiffrement vérifié ; Will of D efface alors l'élément et le retire de sa liste.
 
-Rio Poneglyph n'écrit jamais rien dans Will of D : la seule demande émise est cet effacement.
+Rio Poneglyph n'écrit jamais rien dans Will of D : la seule demande émise sur le dépôt est cet effacement.
+
+Colonnes ajoutées en version 1.8 de Will of D : `source` (page d'origine) et `remplace` (clé de l'élément du coffre à remplacer, ou `rio:{id}` pour un élément sans clé).
+
+### Retéléchargement (Rio Poneglyph 1.7, Will of D 1.8)
+
+- Rio Poneglyph lance l'activité `com.thousandlabs.willofd.ActiviteRetelechargement` (action `com.thousandlabs.willofd.action.RETELECHARGER`) avec une réponse attendue.
+- L'activité est protégée par la même permission de signature ; Will of D vérifie en plus que l'appelant est Rio Poneglyph, avec la même signature.
+- Extra `demandes` : tableau JSON d'au plus 30 éléments `{type, cle, titre, serie, numero, source, recherche}`. Aucun fichier ni aucune donnée chiffrée n'est transmis.
+- Will of D ouvre un onglet par élément (page d'origine, sinon recherche) ; le téléchargement lancé depuis cet onglet porte `remplace`, et Rio Poneglyph met l'ancienne version à la corbeille à la récupération.
 
 L'exportation d'un chapitre hors du coffre recrée ce même format.
