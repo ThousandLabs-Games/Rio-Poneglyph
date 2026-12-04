@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import com.thousandlabs.rioponeglyph.Reglages
 import java.io.File
 import java.io.IOException
 
@@ -129,7 +130,8 @@ object ReceptionWillOfD {
             val versVideos = destinationVideos.takeIf { Coffre.noeud(it)?.estDossier == true } ?: Coffre.ID_VIDEOS
             val versPages = destinationPages.takeIf { Coffre.noeud(it)?.estDossier == true } ?: Coffre.ID_PAGES
             // Anciennes récupérations : une vidéo seule dans son dossier de série redevient une vidéo affichée directement.
-            runCatching { Coffre.aplatirSeriesVideoUniques() }
+            // Chapitres : dossier de série uniquement si le réglage « Ranger les chapitres par série » est activé.
+            runCatching { Coffre.aplatirSeriesVideoUniques(chapitres = !Reglages.chapitresParSerie) }
             if (!authentique(context)) {
                 return@lancer EtatOperation(
                     "Récupération depuis Will of D",
@@ -252,7 +254,7 @@ object ReceptionWillOfD {
             }
 
             val parentAncien = anciens.firstOrNull()?.parent?.takeIf { Coffre.noeud(it)?.estDossier == true }
-            val parent = if (parentAncien != null) parentAncien else if (d.serie.isNotBlank()) {
+            val parent = if (parentAncien != null) parentAncien else if (Reglages.chapitresParSerie && d.serie.isNotBlank()) {
                 // Les chapitres d'une même série restent regroupés, dans le dossier choisi.
                 Coffre.dossierSerie(destination, d.cleSerie.ifBlank { "serie:" + d.serie.lowercase() }, d.serie).id
             } else destination

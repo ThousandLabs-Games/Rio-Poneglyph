@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.automirrored.outlined.ManageSearch
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -327,6 +328,12 @@ fun EcranPlus(verrou: GestionVerrou, onRetour: () -> Unit, onModifierMethode: ()
                 Icons.Outlined.MoveToInbox, "Récupération depuis Will of D",
                 "Option « Depuis Will of D » dans le menu Importer",
                 Reglages.willOfD, Reglages::changerWillOfD
+            )
+            LigneInterrupteur(
+                Icons.Outlined.CreateNewFolder, "Ranger les chapitres par série",
+                if (Reglages.chapitresParSerie) "Les chapitres récupérés depuis Will of D sont regroupés dans un dossier par série"
+                else "Les chapitres récupérés depuis Will of D arrivent directement dans le dossier choisi",
+                Reglages.chapitresParSerie, Reglages::changerChapitresParSerie
             )
             LigneInterrupteur(
                 Icons.Outlined.TravelExplore, "Retélécharger avec Will of D",

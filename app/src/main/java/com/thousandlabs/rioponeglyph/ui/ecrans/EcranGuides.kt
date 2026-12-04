@@ -77,9 +77,10 @@ private val GUIDE = listOf(
         listOf(
             "Téléchargez vos vidéos et chapitres dans Will of D, le navigateur sécurisé de Thousand Labs Games.",
             "Dans Rio Poneglyph, appuyez sur Importer puis « Depuis Will of D ». La liste des éléments terminés s'affiche.",
+            "Depuis un dossier ou un sous-dossier : Importer puis « Depuis Will of D, dans ce dossier ». Tout ce que vous récupérez arrive directement dans ce dossier.",
             "Cochez ce que vous voulez récupérer, puis appuyez sur Récupérer. Chaque élément est chiffré et vérifié dans le coffre.",
             "Avant de récupérer, choisissez le dossier de destination avec « Changer » : un dossier pour les vidéos, un autre pour les chapitres, sous-dossiers compris (par exemple Videos › Animes › Saison 1).",
-            "Les vidéos arrivent directement dans ce dossier, comme des vidéos. Les chapitres d'une même série y sont regroupés dans un dossier de série, retrouvé même si vous l'avez renommé ou déplacé.",
+            "Vidéos et chapitres arrivent directement dans ce dossier. Pour regrouper les chapitres d'une même série dans un dossier de série, activez « Ranger les chapitres par série » dans Plus.",
             "Une suite d'un chapitre déjà présent (page 2, partie suivante) est ajoutée au même chapitre, sans doublon.",
             "Avant chaque récupération, Rio Poneglyph vérifie que Will of D porte la signature officielle de Thousand Labs Games.",
             "Une fois récupéré, l'élément disparaît de Will of D. L'échange se fait uniquement sur le téléphone, jamais par Internet.",
@@ -204,6 +205,15 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.9.0",
+        listOf(
+            "Les chapitres récupérés depuis Will of D arrivent directement dans le dossier choisi, comme des chapitres, et non plus chacun dans un dossier de série à ouvrir.",
+            "Les dossiers de série créés automatiquement qui ne contiennent qu'un seul chapitre disparaissent à la prochaine récupération : le chapitre remonte d'un niveau.",
+            "Nouveau réglage « Ranger les chapitres par série » dans Plus (désactivé par défaut) pour retrouver l'ancien regroupement.",
+            "Importer depuis Will of D dans n'importe quel dossier : dans un dossier ou un sous-dossier, Importer puis « Depuis Will of D, dans ce dossier ». Vidéos et chapitres y arrivent directement (destination toujours modifiable avant de récupérer)."
+        )
+    ),
     Version(
         "1.8.0",
         listOf(

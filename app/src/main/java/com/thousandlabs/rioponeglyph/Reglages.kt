@@ -50,6 +50,7 @@ object Reglages {
         chapitreSuivant = prefs.getBoolean(K_CHAPITRE, true)
         willOfD = prefs.getBoolean(K_WILL_OF_D, true)
         retelechargement = prefs.getBoolean(K_RETELECHARGEMENT, true)
+        chapitresParSerie = prefs.getBoolean(K_CHAPITRES_SERIE, false)
         infosVideoRecherche = prefs.getBoolean(K_INFOS_VIDEO, true)
         vitesseVideo = prefs.getFloat(K_VITESSE, 1f).takeIf { it in 0.25f..3f } ?: 1f
         webtoonContinu = prefs.getBoolean(K_WEBTOON, true)
@@ -104,6 +105,11 @@ object Reglages {
     fun changerChapitreSuivant(v: Boolean) { chapitreSuivant = v; ecrire(K_CHAPITRE, v) }
     fun changerWillOfD(v: Boolean) { willOfD = v; ecrire(K_WILL_OF_D, v) }
 
+    /** Récupération depuis Will of D : chapitres rangés dans un dossier par série (sinon, directement dans le dossier choisi). */
+    var chapitresParSerie by mutableStateOf(false)
+        private set
+    fun changerChapitresParSerie(v: Boolean) { chapitresParSerie = v; ecrire(K_CHAPITRES_SERIE, v) }
+
     /** Sélection : bouton « Retélécharger avec Will of D ». */
     var retelechargement by mutableStateOf(true)
         private set
@@ -151,6 +157,7 @@ object Reglages {
     private const val K_CHAPITRE = "chapitre_suivant"
     private const val K_WILL_OF_D = "will_of_d"
     private const val K_RETELECHARGEMENT = "retelechargement_will_of_d"
+    private const val K_CHAPITRES_SERIE = "chapitres_par_serie"
     private const val K_INFOS_VIDEO = "infos_video_recherche"
     private const val K_VITESSE = "vitesse_video"
     private const val K_WEBTOON = "webtoon_continu"

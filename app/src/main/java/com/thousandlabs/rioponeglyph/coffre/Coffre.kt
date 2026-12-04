@@ -264,10 +264,10 @@ object Coffre {
 
     /**
      * Dossiers de série créés automatiquement par une ancienne récupération depuis Will of D (clé « serie: »)
-     * qui ne contiennent qu'une seule vidéo : la vidéo remonte dans le dossier parent et le dossier vide disparaît.
-     * Renvoie le nombre de vidéos remontées.
+     * qui ne contiennent qu'une seule vidéo (et, si [chapitres], un seul chapitre) : l'élément remonte dans
+     * le dossier parent et le dossier vide disparaît. Renvoie le nombre d'éléments remontés.
      */
-    fun aplatirSeriesVideoUniques(): Int = modifier { map ->
+    fun aplatirSeriesVideoUniques(chapitres: Boolean = false): Int = modifier { map ->
         fun dansCorbeille(id: String?): Boolean {
             var p = id
             var garde = 0
@@ -282,7 +282,8 @@ object Coffre {
         for (d in dossiers) {
             if (dansCorbeille(d.id)) continue
             val enfants = map.values.filter { it.parent == d.id }
-            if (enfants.size != 1 || enfants[0].type != TypeNoeud.VIDEO) continue
+            if (enfants.size != 1) continue
+            if (enfants[0].type != TypeNoeud.VIDEO && !(chapitres && enfants[0].type == TypeNoeud.CHAPITRE)) continue
             val v = enfants[0]
             map[v.id] = v.copy(parent = d.parent, nom = nomUnique(map, d.parent, v.nom, v.extension, v.id))
             map.remove(d.id)

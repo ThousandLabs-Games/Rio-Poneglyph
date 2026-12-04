@@ -62,15 +62,17 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EcranWillOfD(onRetour: () -> Unit) {
+fun EcranWillOfD(destination: String? = null, onRetour: () -> Unit) {
     val contexte = LocalContext.current
     val operation by Operations.etat.collectAsState()
     var actualisation by remember { mutableIntStateOf(0) }
     var etat by remember { mutableStateOf<Etat?>(null) }
     var choisis by remember { mutableStateOf<Set<String>>(emptySet()) }
     // Dossiers de destination (sous-dossiers compris), choisis avant la récupération.
-    var versVideos by remember { mutableStateOf(Coffre.ID_VIDEOS) }
-    var versPages by remember { mutableStateOf(Coffre.ID_PAGES) }
+    // Ouvert depuis un dossier : tout arrive dans ce dossier (modifiable avant de récupérer).
+    val depart = destination?.takeIf { Coffre.noeud(it)?.estDossier == true && !Coffre.estDansCorbeille(it) && it != Coffre.ID_CORBEILLE }
+    var versVideos by remember { mutableStateOf(depart ?: Coffre.ID_VIDEOS) }
+    var versPages by remember { mutableStateOf(depart ?: Coffre.ID_PAGES) }
     var choixPour by remember { mutableStateOf<ReceptionWillOfD.Genre?>(null) }
 
     // Nouvelle lecture du dépôt à l'ouverture, sur demande, et à la fin d'une récupération.

@@ -60,7 +60,8 @@ private sealed interface Ecran {
     data object MisesAJour : Ecran
     data object Guide : Ecran
     data object Nouveautes : Ecran
-    data object WillOfD : Ecran
+    /** Récupération depuis Will of D, vers [destination] (dossier ouvert) ou vers Videos et Pages. */
+    data class WillOfD(val destination: String? = null) : Ecran
 }
 
 @Composable
@@ -150,14 +151,15 @@ fun RioRoot(verrou: GestionVerrou) {
                         onPlus = { pile.add(Ecran.Plus) },
                         onVerrouiller = { Session.verrouiller() },
                         onOuvrir = { ouvrir(it) },
-                        onWillOfD = { pile.add(Ecran.WillOfD) }
+                        onWillOfD = { pile.add(Ecran.WillOfD()) }
                     )
 
                     is Ecran.Dossier -> EcranDossier(
                         id = ecran.id,
                         onRetour = { retour() },
                         onOuvrir = { ouvrir(it) },
-                        onPlus = { pile.add(Ecran.Plus) }
+                        onPlus = { pile.add(Ecran.Plus) },
+                        onWillOfD = { pile.add(Ecran.WillOfD(ecran.id)) }
                     )
 
                     is Ecran.Video -> EcranLecteurVideo(id = ecran.id, onRetour = { retour() }, onSuivant = { remplacer(it) })
@@ -172,7 +174,7 @@ fun RioRoot(verrou: GestionVerrou) {
 
                     Ecran.Nouveautes -> EcranNouveautes(onRetour = { retour() })
 
-                    Ecran.WillOfD -> EcranWillOfD(onRetour = { retour() })
+                    is Ecran.WillOfD -> EcranWillOfD(destination = ecran.destination, onRetour = { retour() })
 
                     Ecran.Plus -> EcranPlus(
                         verrou = verrou,

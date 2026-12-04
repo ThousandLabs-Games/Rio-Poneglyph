@@ -1,3 +1,10 @@
+## Rio Poneglyph 1.9.0
+
+- Les chapitres récupérés depuis Will of D arrivent directement dans le dossier choisi, comme des chapitres, et non plus chacun dans un dossier de série à ouvrir.
+- Les dossiers de série créés automatiquement qui ne contiennent qu'un seul chapitre disparaissent à la prochaine récupération : le chapitre remonte d'un niveau.
+- Nouveau réglage « Ranger les chapitres par série » dans Plus (désactivé par défaut) pour retrouver l'ancien regroupement.
+- Importer depuis Will of D dans n'importe quel dossier : dans un dossier ou un sous-dossier, Importer puis « Depuis Will of D, dans ce dossier ». Vidéos et chapitres y arrivent directement (destination toujours modifiable avant de récupérer).
+
 ## Rio Poneglyph 1.8.0
 
 - Nouveau mode de lecture « Comme sur le site » : les planches s'affichent comme sur le site d'origine, avec la même largeur, la même position, les mêmes espaces et la même couleur de fond.

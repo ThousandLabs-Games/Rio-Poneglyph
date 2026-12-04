@@ -101,7 +101,7 @@ private enum class Transfert { DEPLACER, COPIER }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, onPlus: () -> Unit) {
+fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, onPlus: () -> Unit, onWillOfD: () -> Unit = {}) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
     val messages = remember { SnackbarHostState() }
@@ -348,6 +348,12 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                             text = { Text("Dossier de pages (chapitre)") },
                             onClick = { menuImport = false; importeurs.dossier() }
                         )
+                        if (Reglages.willOfD) {
+                            DropdownMenuItem(
+                                text = { Text("Depuis Will of D, dans ce dossier") },
+                                onClick = { menuImport = false; onWillOfD() }
+                            )
+                        }
                     }
                 }
             }
