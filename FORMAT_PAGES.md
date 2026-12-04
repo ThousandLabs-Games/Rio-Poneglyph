@@ -39,12 +39,13 @@ Mon chapitre/
 | `version` | Version du format (1) |
 | `titre` | Nom du chapitre dans le coffre (sinon, nom du dossier) |
 | `serie` | Facultatif, informatif |
-| `sens` | Mode de lecture conseillé : `vertical` (webtoon), `gauche-droite`, `droite-gauche` (manga) |
+| `sens` | Mode de lecture conseillé : `site` (comme sur le site), `vertical` (webtoon), `gauche-droite`, `droite-gauche` (manga) |
 | `pages` | Ordre exact des pages ; les images non listées sont ajoutées à la fin |
 | `numero` | Version 2, facultatif : numéro du chapitre (ordre de lecture et chapitre suivant) |
 | `partie` | Version 2, facultatif : partie d'un chapitre téléchargé en plusieurs fois (1, 2…) |
 | `cle_serie` | Version 2, facultatif : identifiant stable de la série (dossier retrouvé même renommé) |
 | `cle_element` | Version 2, facultatif : identifiant stable du chapitre ; deux envois de même clé sont fusionnés |
+| `mise_en_page` | Facultatif : présentation sur le site d'origine. `continu` (défilement ou page par page), `fond` (couleur `#rrggbb`), `largeur_page` (pixels), `planches` (une entrée par page, dans l'ordre de `pages` : `l` part de la largeur, `d` décalage depuis la gauche, `e` espace au-dessus, en part de la largeur de page) |
 | `pages_manquantes` | Facultatif : numéros des pages absentes quand l'utilisateur a choisi dans Will of D de conserver un chapitre incomplet |
 
 La version 1 reste lue telle quelle.
@@ -61,7 +62,7 @@ La version 1 reste lue telle quelle.
 
 Rio Poneglyph n'écrit jamais rien dans Will of D : la seule demande émise sur le dépôt est cet effacement.
 
-Colonnes ajoutées en version 1.8 de Will of D : `source` (page d'origine) et `remplace` (clé de l'élément du coffre à remplacer, ou `rio:{id}` pour un élément sans clé).
+Colonnes ajoutées en version 1.8 de Will of D : `source` (page d'origine) et `remplace` (clé de l'élément du coffre à remplacer, ou `rio:{id}` pour un élément sans clé). Version 1.10 : `mise_en_page` (même contenu que dans le manifeste).
 
 ### Retéléchargement (Rio Poneglyph 1.7, Will of D 1.8)
 

@@ -161,13 +161,16 @@ object Importation {
                     val miniature = runCatching {
                         decoderReduit(resolver, DocumentsContract.buildDocumentUriUsingTree(arbre, premiere.id), 320)
                     }.getOrNull()?.let { enregistrerMiniature(it, crees) }
-                    val sens = manifestes.entries.firstOrNull { it.key == titre + "#" + (ci + 1) }?.value
-                        ?.optString("sens").orEmpty()
+                    val manifeste = manifestes.entries.firstOrNull { it.key == titre + "#" + (ci + 1) }?.value
+                    val sens = manifeste?.optString("sens").orEmpty()
+                    // Présentation du site, si le dossier a été produit par Will of D ou exporté par Rio Poneglyph.
+                    val miseEnPage = manifeste?.optJSONObject("mise_en_page")?.toString().orEmpty()
                     Coffre.ajouter(
                         listOf(
                             Noeud(
                                 id = Coffre.nouvelId(), parent = parent, nom = titre, type = TypeNoeud.CHAPITRE,
-                                taille = pages.sumOf { it.taille }, miniature = miniature, pages = pages, sens = sens
+                                taille = pages.sumOf { it.taille }, miniature = miniature, pages = pages, sens = sens,
+                                miseEnPage = miseEnPage
                             )
                         )
                     )

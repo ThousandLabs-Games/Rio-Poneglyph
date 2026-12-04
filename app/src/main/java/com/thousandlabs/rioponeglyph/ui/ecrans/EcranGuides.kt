@@ -130,7 +130,8 @@ private val GUIDE = listOf(
         Icons.AutoMirrored.Outlined.MenuBook, "Lire un chapitre",
         listOf(
             "Touchez un chapitre pour l'ouvrir. La lecture reprend à la dernière page lue.",
-            "Trois modes en haut de l'écran : défilement vertical (webtoon), planche par planche, aperçu de toutes les pages.",
+            "Quatre modes en haut de l'écran : comme sur le site, défilement vertical (webtoon), planche par planche, aperçu de toutes les pages.",
+            "« Comme sur le site » reproduit la présentation du site d'où vient le chapitre (largeur des planches, espaces, couleur de fond). Les chapitres téléchargés avec Will of D s'ouvrent dans ce mode.",
             "Réglage « Netteté renforcée » (Plus) : images en pleine résolution et contours affinés, idéal pour les webtoons. Double appui ou pincement pour zoomer : la planche reste nette.",
             "En mode planche par planche, choisissez le sens : de gauche à droite, ou de droite à gauche pour les mangas.",
             "Zoom à deux doigts ou par double appui sur une planche. Touchez l'écran pour afficher ou masquer les commandes.",
@@ -203,6 +204,15 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.8.0",
+        listOf(
+            "Nouveau mode de lecture « Comme sur le site » : les planches s'affichent comme sur le site d'origine, avec la même largeur, la même position, les mêmes espaces et la même couleur de fond.",
+            "Les chapitres téléchargés avec Will of D 1.10 s'ouvrent directement dans ce mode. Les trois autres modes restent disponibles en haut de l'écran.",
+            "Chapitres plus anciens : le mode affiche les planches les unes sous les autres, sans espace. Retéléchargez-les pour retrouver la présentation exacte du site.",
+            "La présentation est conservée à l'exportation d'un chapitre et relue à son importation."
+        )
+    ),
     Version(
         "1.7.0",
         listOf(

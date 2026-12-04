@@ -37,6 +37,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AutoStories
@@ -102,8 +103,32 @@ import kotlinx.coroutines.withContext
 enum class ModeLecture(val libelle: String) {
     DEFILEMENT("Défilement vertical"),
     PLANCHES("Planche par planche"),
-    FICHE("Aperçu des pages")
+    FICHE("Aperçu des pages"),
+    SITE("Comme sur le site")
 }
+
+/** Une planche telle qu'elle s'affichait sur le site : largeur et décalage (part de la largeur de page), espace au-dessus. */
+private class PlancheSite(val largeur: Float, val decalage: Float, val ecart: Float)
+
+/** Présentation du chapitre sur son site d'origine, transmise par Will of D. */
+private class MiseEnPageSite(val continu: Boolean, val fond: Color, val planches: List<PlancheSite>)
+
+private fun lireMiseEnPage(texte: String): MiseEnPageSite? = runCatching {
+    if (texte.isBlank()) return null
+    val o = org.json.JSONObject(texte)
+    val a = o.optJSONArray("planches") ?: org.json.JSONArray()
+    val planches = List(minOf(a.length(), 5000)) { i ->
+        val p = a.optJSONObject(i) ?: org.json.JSONObject()
+        val l = p.optDouble("l", 1.0).toFloat().takeIf { !it.isNaN() }?.coerceIn(0.1f, 1f) ?: 1f
+        PlancheSite(
+            largeur = l,
+            decalage = p.optDouble("d", ((1 - l) / 2).toDouble()).toFloat().takeIf { !it.isNaN() }?.coerceIn(0f, 1f - l) ?: 0f,
+            ecart = p.optDouble("e", 0.0).toFloat().takeIf { !it.isNaN() }?.coerceIn(0f, 0.3f) ?: 0f
+        )
+    }
+    val fond = runCatching { Color(android.graphics.Color.parseColor(o.optString("fond", "#000000"))) }.getOrDefault(Color.Black)
+    MiseEnPageSite(o.optBoolean("continu", true), fond.copy(alpha = 1f), planches)
+}.getOrNull()
 
 /** Pages déchiffrées en mémoire uniquement, dans la limite d'une part de la mémoire de l'application. */
 private object CachePages {
@@ -149,7 +174,9 @@ private fun Context.activiteLecteur(): Activity? {
     return null
 }
 
-private fun modeInitial(sens: String): Pair<ModeLecture, Boolean> = when (sens.lowercase()) {
+private fun modeInitial(sens: String, continu: Boolean): Pair<ModeLecture, Boolean> = when (sens.lowercase()) {
+    // Comme sur le site : défilement reproduit, ou planche par planche si le site montrait une page à la fois.
+    "site" -> (if (continu) ModeLecture.SITE else ModeLecture.PLANCHES) to false
     "gauche-droite" -> ModeLecture.PLANCHES to false
     "droite-gauche" -> ModeLecture.PLANCHES to true
     else -> ModeLecture.DEFILEMENT to false
@@ -167,7 +194,9 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
     val suivant = remember(id) { Coffre.suivant(id) }
     val clePosition = "pages:$id"
     val reprise = remember { Positions.lire(contexte, clePosition).toInt().coerceIn(0, pages.lastIndex) }
-    val (modeDepart, rtlDepart) = remember { modeInitial(noeud.sens) }
+    val miseEnPage = remember(id) { lireMiseEnPage(noeud.miseEnPage) }
+    val fondSite = miseEnPage?.fond ?: Color.Black
+    val (modeDepart, rtlDepart) = remember { modeInitial(noeud.sens, miseEnPage?.continu ?: true) }
     var mode by remember { mutableStateOf(modeDepart) }
     var dernierModeLecture by remember { mutableStateOf(if (modeDepart == ModeLecture.FICHE) ModeLecture.DEFILEMENT else modeDepart) }
     var droiteAGauche by remember { mutableStateOf(rtlDepart) }
@@ -198,7 +227,7 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
     // Synchronisation de la page courante avec le mode affiché.
     LaunchedEffect(mode) {
         when (mode) {
-            ModeLecture.DEFILEMENT -> {
+            ModeLecture.DEFILEMENT, ModeLecture.SITE -> {
                 etatListe.scrollToItem(pageCourante)
                 snapshotFlow { etatListe.firstVisibleItemIndex }.collect { pageCourante = it.coerceAtMost(pages.lastIndex) }
             }
@@ -217,7 +246,7 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
 
     // Lecture continue (défilement vertical) : une fois la fin du chapitre affichée et maintenue,
     // le chapitre suivant s'ouvre sans bouton.
-    val enchainement = Reglages.webtoonContinu && suivant != null && mode == ModeLecture.DEFILEMENT
+    val enchainement = Reglages.webtoonContinu && suivant != null && (mode == ModeLecture.DEFILEMENT || mode == ModeLecture.SITE)
     LaunchedEffect(enchainement) {
         if (!enchainement || suivant == null) return@LaunchedEffect
         snapshotFlow {
@@ -237,7 +266,7 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
         pageCourante = cible
         portee.launch {
             when (mode) {
-                ModeLecture.DEFILEMENT -> etatListe.scrollToItem(cible)
+                ModeLecture.DEFILEMENT, ModeLecture.SITE -> etatListe.scrollToItem(cible)
                 ModeLecture.PLANCHES -> etatPager.scrollToPage(cible)
                 ModeLecture.FICHE -> Unit
             }
@@ -247,16 +276,20 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(if (mode == ModeLecture.SITE) fondSite else Color.Black)
     ) {
         when (mode) {
-            ModeLecture.DEFILEMENT -> LazyColumn(
+            ModeLecture.DEFILEMENT, ModeLecture.SITE -> LazyColumn(
                 state = etatListe,
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) { detectTapGestures(onTap = { controles = !controles }) }
             ) {
-                itemsIndexed(pages, key = { _, p -> p.objet }) { _, p -> PageVerticale(p, largeurPage) }
+                if (mode == ModeLecture.SITE) {
+                    itemsIndexed(pages, key = { _, p -> p.objet }) { i, p -> PageSite(p, largeurPage, miseEnPage?.planches?.getOrNull(i)) }
+                } else {
+                    itemsIndexed(pages, key = { _, p -> p.objet }) { _, p -> PageVerticale(p, largeurPage) }
+                }
                 if (Reglages.webtoonContinu && suivant != null) {
                     item(key = "fin-chapitre") {
                         Column(
@@ -331,6 +364,9 @@ fun EcranLecteurPages(id: String, onRetour: () -> Unit, onSuivant: (com.thousand
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
+                    BoutonMode(Icons.Outlined.Web, "Comme sur le site", mode == ModeLecture.SITE) {
+                        mode = ModeLecture.SITE; dernierModeLecture = mode
+                    }
                     BoutonMode(Icons.Outlined.ViewDay, "Défilement vertical", mode == ModeLecture.DEFILEMENT) {
                         mode = ModeLecture.DEFILEMENT; dernierModeLecture = mode
                     }
@@ -403,8 +439,28 @@ private fun BoutonMode(icone: androidx.compose.ui.graphics.vector.ImageVector, d
     }
 }
 
+/**
+ * Planche « comme sur le site » : même part de la largeur, même position et même espace au-dessus que sur la page
+ * d'origine. Sans information (chapitre ancien), la planche occupe toute la largeur, sans espace.
+ */
 @Composable
-private fun PageVerticale(page: Page, largeur: Int) {
+private fun PageSite(page: Page, largeur: Int, planche: PlancheSite?) {
+    val l = planche?.largeur ?: 1f
+    val reste = 1f - l
+    val biais = if (reste > 0.001f) ((planche?.decalage ?: 0f) / reste * 2f - 1f).coerceIn(-1f, 1f) else 0f
+    val ecart = (LocalConfiguration.current.screenWidthDp * (planche?.ecart ?: 0f)).dp
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = ecart),
+        contentAlignment = androidx.compose.ui.BiasAlignment(biais, -1f)
+    ) {
+        PageVerticale(page, largeur, Modifier.fillMaxWidth(l))
+    }
+}
+
+@Composable
+private fun PageVerticale(page: Page, largeur: Int, modifier: Modifier = Modifier.fillMaxWidth()) {
     val image = imagePage(page.objet, largeur)
     if (image != null) {
         Image(
@@ -412,14 +468,12 @@ private fun PageVerticale(page: Page, largeur: Int) {
             contentDescription = null,
             contentScale = ContentScale.FillWidth,
             filterQuality = FilterQuality.High,
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = modifier
                 .aspectRatio(image.width.toFloat() / image.height.coerceAtLeast(1))
         )
     } else {
         Box(
-            Modifier
-                .fillMaxWidth()
+            modifier
                 .height(480.dp),
             contentAlignment = Alignment.Center
         ) { CircularProgressIndicator(color = Color.White.copy(alpha = 0.6f)) }

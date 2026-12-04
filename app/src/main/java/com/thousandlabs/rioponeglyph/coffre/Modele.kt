@@ -35,7 +35,9 @@ data class Noeud(
     /** Dossier d'origine, pour la restauration depuis la corbeille. */
     val parentOrigine: String? = null,
     /** Page d'origine transmise par Will of D : sert à retrouver l'élément pour le retélécharger. */
-    val source: String = ""
+    val source: String = "",
+    /** Chapitre : présentation des planches sur le site d'origine (JSON transmis par Will of D), pour le mode « Comme sur le site ». */
+    val miseEnPage: String = ""
 ) {
     val estDossier: Boolean get() = type == TypeNoeud.DOSSIER
     val nomComplet: String get() = if (extension.isEmpty()) nom else "$nom.$extension"
@@ -66,6 +68,7 @@ data class Noeud(
         put("supprime_le", supprimeLe)
         put("parent_origine", parentOrigine ?: JSONObject.NULL)
         put("source", source)
+        put("mise_en_page", miseEnPage)
         put("pages", JSONArray().apply {
             pages.forEach { p ->
                 put(JSONObject().apply {
@@ -105,7 +108,8 @@ data class Noeud(
                 supprimeLe = o.optLong("supprime_le"),
                 parentOrigine = if (!o.has("parent_origine") || o.isNull("parent_origine")) null
                 else o.optString("parent_origine").ifEmpty { null },
-                source = o.optString("source")
+                source = o.optString("source"),
+                miseEnPage = o.optString("mise_en_page")
             )
         }
     }

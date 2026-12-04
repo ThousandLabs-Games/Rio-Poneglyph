@@ -1,3 +1,10 @@
+## Rio Poneglyph 1.8.0
+
+- Nouveau mode de lecture « Comme sur le site » : les planches s'affichent comme sur le site d'origine, avec la même largeur, la même position, les mêmes espaces et la même couleur de fond.
+- Les chapitres téléchargés avec Will of D 1.10 s'ouvrent directement dans ce mode. Les trois autres modes restent disponibles en haut de l'écran.
+- Chapitres plus anciens : le mode affiche les planches les unes sous les autres, sans espace. Retéléchargez-les pour retrouver la présentation exacte du site.
+- La présentation est conservée à l'exportation d'un chapitre et relue à son importation.
+
 ## Rio Poneglyph 1.7.0
 
 - Vidéos : la lecture démarre toujours en vertical. Le bouton de rotation, en haut, passe en horizontal (et inversement).

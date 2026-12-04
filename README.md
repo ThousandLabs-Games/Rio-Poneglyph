@@ -46,6 +46,7 @@ Will of D : https://github.com/ThousandLabs-Games/Will-of-D
 | Lecteur de pages : défilement vertical, planche par planche, aperçu | Version 1.0 |
 | Netteté renforcée : pleine résolution, filtrage de qualité, contours affinés | Version 1.4 |
 | Amélioration de l'image des vidéos pendant la lecture | Version 1.5 |
+| Mode de lecture « Comme sur le site » (présentation d'origine des planches) | Version 1.8 |
 | Vidéos lancées en vertical, barres de luminosité et de volume, gestes réglables séparément | Version 1.7 |
 | Retéléchargement avec Will of D (page d'origine ou recherche par les informations de la vidéo), remplacement sans doublon | Version 1.7 |
 | Choix du dossier de destination (sous-dossiers compris) à la récupération depuis Will of D | Version 1.6 |

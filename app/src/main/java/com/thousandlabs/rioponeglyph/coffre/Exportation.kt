@@ -142,6 +142,7 @@ object Exportation {
             .put("titre", n.nom)
             .put("sens", n.sens)
             .put("pages", JSONArray().apply { n.pages.forEach { put(it.nom) } })
+        runCatching { if (n.miseEnPage.isNotBlank()) json.put("mise_en_page", JSONObject(n.miseEnPage)) }
         val doc = DocumentsContract.createDocument(resolver, dossier, "application/json", Importation.NOM_MANIFESTE) ?: return
         resolver.openOutputStream(doc, "w")?.use { it.write(json.toString(2).toByteArray(Charsets.UTF_8)) }
     }

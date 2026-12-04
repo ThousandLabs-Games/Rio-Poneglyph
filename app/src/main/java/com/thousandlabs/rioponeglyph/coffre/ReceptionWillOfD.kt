@@ -41,7 +41,9 @@ object ReceptionWillOfD {
         /** Page d'origine (Will of D 1.8 et suivantes). */
         val source: String = "",
         /** Clé de l'élément du coffre que ce téléchargement remplace (retéléchargement demandé depuis Rio Poneglyph). */
-        val remplace: String = ""
+        val remplace: String = "",
+        /** Présentation des planches sur le site (Will of D 1.10 et suivantes). */
+        val miseEnPage: String = ""
     )
 
     sealed interface Etat {
@@ -100,7 +102,8 @@ object ReceptionWillOfD {
                                 fichiers = c.entier("fichiers").toInt(),
                                 ajoute = c.entier("ajoute"),
                                 source = c.texte("source").takeIf { it.startsWith("https://") || it.startsWith("http://") }.orEmpty().take(4096),
-                                remplace = c.texte("remplace").take(300)
+                                remplace = c.texte("remplace").take(300),
+                                miseEnPage = c.texte("mise_en_page").takeIf { it.length <= 512 * 1024 }.orEmpty()
                             )
                         )
                     }
@@ -259,7 +262,7 @@ object ReceptionWillOfD {
             val nouveau = Noeud(
                 id = Coffre.nouvelId(), parent = parent, nom = Coffre.nettoyerNom(d.titre), type = TypeNoeud.CHAPITRE,
                 taille = pages.sumOf { it.taille }, miniature = miniature, pages = pages, sens = d.sens,
-                cle = d.cleElement, numero = d.numero, source = d.source
+                cle = d.cleElement, numero = d.numero, source = d.source, miseEnPage = d.miseEnPage
             )
             // L'ancienne version part d'abord à la corbeille : le nouveau chapitre peut ainsi reprendre son nom.
             if (anciens.isNotEmpty()) Coffre.mettreALaCorbeille(anciens.map { it.id })
