@@ -20,6 +20,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
+import com.thousandlabs.rioponeglyph.coffre.MemoireDefilement
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as itemsGrille
@@ -124,6 +129,17 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
     val chemin = remember(version, id) { Coffre.chemin(id).dropLast(1).joinToString(" / ") { it.nom } }
     val estCorbeille = id == Coffre.ID_CORBEILLE
     var grille by remember { mutableStateOf(PreferencesTri.grille(contexte)) }
+    // Position dans la liste : retrouvée au retour d'une vidéo, d'un chapitre, d'une image ou d'un sous-dossier.
+    val depart = remember(id) { MemoireDefilement.position(contexte, id) }
+    val etatListe = rememberLazyListState(depart.index, depart.decalage)
+    val etatGrille = rememberLazyGridState(depart.index, depart.decalage)
+    val dernierOuvert = remember(id) { MemoireDefilement.dernierOuvert(contexte, id) }
+    LaunchedEffect(id, grille) {
+        snapshotFlow {
+            if (grille) etatGrille.firstVisibleItemIndex to etatGrille.firstVisibleItemScrollOffset
+            else etatListe.firstVisibleItemIndex to etatListe.firstVisibleItemScrollOffset
+        }.collect { (i, d) -> if (recherche.isNullOrBlank()) MemoireDefilement.enregistrer(contexte, id, i, d) }
+    }
     val versionHistorique = Historique.version.intValue
     var epingle by remember(id, versionHistorique) { mutableStateOf(Historique.estEpingle(contexte, id)) }
     var confirmerVider by remember { mutableStateOf(false) }
@@ -417,8 +433,21 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                         else -> messageNonOuvrable(n)?.let { signaler(it) } ?: onOuvrir(n)
                     }
                 }
+                // Le dernier élément ouvert (par exemple le dernier épisode regardé) reste visible au retour.
+                LaunchedEffect(id, grille, dernierOuvert) {
+                    val i = elements.indexOfFirst { it.id == dernierOuvert }
+                    if (i < 0 || !recherche.isNullOrBlank()) return@LaunchedEffect
+                    // attendre que la liste soit affichée à sa position mémorisée
+                    snapshotFlow { if (grille) etatGrille.layoutInfo.totalItemsCount else etatListe.layoutInfo.totalItemsCount }.first { it > 0 }
+                    val visibles = if (grille) etatGrille.layoutInfo.visibleItemsInfo.map { it.index } else etatListe.layoutInfo.visibleItemsInfo.map { it.index }
+                    val entierementVisible = visibles.size > 2 && i in visibles.drop(1).dropLast(1)
+                    if (!entierementVisible) {
+                        if (grille) etatGrille.scrollToItem((i - 3).coerceAtLeast(0)) else etatListe.scrollToItem((i - 2).coerceAtLeast(0))
+                    }
+                }
                 if (grille) {
                     LazyVerticalGrid(
+                        state = etatGrille,
                         columns = GridCells.Adaptive(112.dp),
                         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 96.dp),
                         modifier = Modifier.fillMaxSize()
@@ -426,6 +455,7 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                         itemsGrille(elements, key = { it.id }) { n ->
                             CaseNoeud(
                                 noeud = n,
+                                enEvidence = n.id == dernierOuvert,
                                 modeSelection = modeSelection,
                                 selectionne = n.id in selection,
                                 onClic = { clic(n) },
@@ -436,10 +466,11 @@ fun EcranDossier(id: String, onRetour: () -> Unit, onOuvrir: (Noeud) -> Unit, on
                         }
                     }
                 } else {
-                    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(state = etatListe, contentPadding = PaddingValues(bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
                         items(elements, key = { it.id }) { n ->
                             LigneNoeud(
                                 noeud = n,
+                                enEvidence = n.id == dernierOuvert,
                                 detail = detail(n),
                                 modeSelection = modeSelection,
                                 selectionne = n.id in selection,

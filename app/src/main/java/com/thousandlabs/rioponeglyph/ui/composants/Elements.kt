@@ -135,14 +135,21 @@ fun LigneNoeud(
     onClic: () -> Unit,
     onClicLong: () -> Unit,
     avancement: Float? = null,
-    termine: Boolean = false
+    termine: Boolean = false,
+    enEvidence: Boolean = false
 ) {
     val couleurs = MaterialTheme.colorScheme
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selectionne) couleurs.primaryContainer.copy(alpha = 0.35f) else couleurs.background)
+            .background(
+                when {
+                    selectionne -> couleurs.primaryContainer.copy(alpha = 0.35f)
+                    enEvidence -> couleurs.secondaryContainer.copy(alpha = 0.28f)
+                    else -> couleurs.background
+                }
+            )
             .combinedClickable(onClick = onClic, onLongClick = onClicLong)
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
@@ -200,13 +207,20 @@ fun CaseNoeud(
     onClic: () -> Unit,
     onClicLong: () -> Unit,
     avancement: Float? = null,
-    termine: Boolean = false
+    termine: Boolean = false,
+    enEvidence: Boolean = false
 ) {
     val couleurs = MaterialTheme.colorScheme
     Column(
         Modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selectionne) couleurs.primaryContainer.copy(alpha = 0.35f) else couleurs.background)
+            .background(
+                when {
+                    selectionne -> couleurs.primaryContainer.copy(alpha = 0.35f)
+                    enEvidence -> couleurs.secondaryContainer.copy(alpha = 0.28f)
+                    else -> couleurs.background
+                }
+            )
             .combinedClickable(onClick = onClic, onLongClick = onClicLong)
             .padding(6.dp)
     ) {

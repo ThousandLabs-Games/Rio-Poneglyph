@@ -115,6 +115,7 @@ private val GUIDE = listOf(
         listOf(
             "Touchez une vidéo : elle se lit directement depuis le coffre, sans copie en clair sur le téléphone.",
             "La lecture reprend automatiquement là où vous vous étiez arrêté. Les vidéos en cours apparaissent dans « Reprendre » sur l'accueil.",
+            "En sortant de la vidéo, le dossier revient à l'endroit exact où vous étiez dans la liste, avec la dernière vidéo regardée légèrement mise en évidence (même après plusieurs épisodes enchaînés).",
             "La lecture démarre toujours en vertical. Le bouton de rotation en haut passe en horizontal, puis revient en vertical.",
             "Le cadenas en haut verrouille l'écran tactile : les appuis sont ignorés. Touchez l'écran puis le cadenas ouvert pour déverrouiller.",
             "Le bouton Audio et sous-titres (si la vidéo en contient) permet de choisir la langue ou d'afficher les sous-titres.",
@@ -205,6 +206,14 @@ private val GUIDE = listOf(
 private class Version(val numero: String, val points: List<String>)
 
 private val NOUVEAUTES = listOf(
+    Version(
+        "1.10.0",
+        listOf(
+            "Fini le retour en haut de la liste : en sortant d'une vidéo, d'un chapitre ou d'une image, le dossier revient exactement là où vous étiez (par exemple au 250e épisode), en liste comme en grille.",
+            "Le dernier élément ouvert est mis en évidence par une teinte légère, et reste visible au retour même après plusieurs « épisode suivant ».",
+            "La position de chaque dossier est gardée même après un verrouillage du coffre ou une fermeture de l'application (identifiants neutres uniquement, aucun nom de fichier)."
+        )
+    ),
     Version(
         "1.9.0",
         listOf(

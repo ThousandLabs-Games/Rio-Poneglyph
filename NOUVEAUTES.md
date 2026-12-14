@@ -1,3 +1,9 @@
+## Rio Poneglyph 1.10.0
+
+- Fini le retour en haut de la liste : en sortant d'une vidéo, d'un chapitre ou d'une image, le dossier revient exactement là où vous étiez (par exemple au 250e épisode), en liste comme en grille.
+- Le dernier élément ouvert est mis en évidence par une teinte légère, et reste visible au retour même après plusieurs « épisode suivant ».
+- La position de chaque dossier est gardée même après un verrouillage du coffre ou une fermeture de l'application (identifiants neutres uniquement, aucun nom de fichier).
+
 ## Rio Poneglyph 1.9.0
 
 - Les chapitres récupérés depuis Will of D arrivent directement dans le dossier choisi, comme des chapitres, et non plus chacun dans un dossier de série à ouvrir.

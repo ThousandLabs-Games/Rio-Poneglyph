@@ -80,6 +80,8 @@ fun RioRoot(verrou: GestionVerrou) {
     }
 
     fun ouvrir(n: Noeud) {
+        // le dossier se replacera sur cet élément au retour (même après « épisode suivant »)
+        if (n.type != TypeNoeud.DOSSIER) runCatching { com.thousandlabs.rioponeglyph.coffre.MemoireDefilement.noterOuvert(contexte.applicationContext, n) }
         when (n.type) {
             TypeNoeud.DOSSIER -> pile.add(Ecran.Dossier(n.id))
             TypeNoeud.VIDEO -> pile.add(Ecran.Video(n.id))

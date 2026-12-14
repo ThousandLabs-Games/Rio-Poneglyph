@@ -84,5 +84,6 @@ object Historique {
         changer(c) { ids.forEach { remove(VU + it); remove(OUVERT + it); remove(EPINGLE + it) } }
         val pos = c.applicationContext.getSharedPreferences("positions", Context.MODE_PRIVATE)
         pos.edit().apply { ids.forEach { remove(it); remove("pages:$it") } }.apply()
+        MemoireDefilement.oublier(c.applicationContext, ids)
     }
 }
